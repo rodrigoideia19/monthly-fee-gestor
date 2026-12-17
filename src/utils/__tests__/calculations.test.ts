@@ -12,6 +12,7 @@ import {
   getDaysUntilNextPayment,
   getNextPaymentDate,
   getNextReminderDate,
+  isBillingDayClamped,
   isDueWithinDays,
   sortByNextPaymentDate,
 } from '../dates';
@@ -113,8 +114,16 @@ test('getNextReminderDate agenda 2 dias antes à hora configurada', () => {
   assert.equal(reminder.getHours(), 9);
 });
 
-test('createBackupJson e parseBackupJson preservam dados e rejeitam JSON inválido', () => {
-  const subs = [baseSub({ id: 'x1', name: 'Spotify', amount: 8.99 })];
+test('createBackupJson e parseBackupJson preservam dados, presetId e foto personalizada', () => {
+  const subs = [
+    baseSub({
+      id: 'x1',
+      name: 'Spotify',
+      amount: 8.99,
+      presetId: 'spotify',
+      customImage: 'data:image/jpeg;base64,AAAA',
+    }),
+  ];
   const settings: AppSettings = { notificationsEnabled: true, reminderHour: 10 };
 
   const json = createBackupJson(subs, settings);
@@ -123,8 +132,44 @@ test('createBackupJson e parseBackupJson preservam dados e rejeitam JSON inváli
   assert.equal(restored.subscriptions.length, 1);
   assert.equal(restored.subscriptions[0].name, 'Spotify');
   assert.equal(restored.subscriptions[0].amount, 8.99);
+  assert.equal(restored.subscriptions[0].presetId, 'spotify');
+  assert.equal(
+    restored.subscriptions[0].customImage,
+    'data:image/jpeg;base64,AAAA',
+  );
   assert.equal(restored.settings?.reminderHour, 10);
 
   assert.throws(() => parseBackupJson('not json'));
   assert.throws(() => parseBackupJson('{"hello":"world"}'));
+});
+
+test('dia 31 ajusta em fevereiro (28/29) e abril (30), recuperando dia 31 nos meses seguintes', () => {
+  const sub31 = baseSub({ id: 'd31', billingDay: 31 });
+
+  // Fevereiro 2026 (não bissexto) -> 28 fev
+  const feb2026 = getNextPaymentDate(sub31, new Date(2026, 1, 10));
+  assert.equal(feb2026.getMonth(), 1);
+  assert.equal(feb2026.getDate(), 28);
+  assert.equal(isBillingDayClamped(31, feb2026), true);
+
+  // Depois de pago em fev 2026 -> recupera 31 mar 2026
+  const afterFebPaid = getNextPaymentDate(
+    { ...sub31, paidPeriods: ['2026-02'] },
+    new Date(2026, 1, 28),
+  );
+  assert.equal(afterFebPaid.getMonth(), 2);
+  assert.equal(afterFebPaid.getDate(), 31);
+  assert.equal(isBillingDayClamped(31, afterFebPaid), false);
+
+  // Abril 2026 (30 dias) -> 30 abr
+  const apr2026 = getNextPaymentDate(sub31, new Date(2026, 3, 5));
+  assert.equal(apr2026.getMonth(), 3);
+  assert.equal(apr2026.getDate(), 30);
+  assert.equal(isBillingDayClamped(31, apr2026), true);
+
+  // Fevereiro 2028 (ano bissexto) -> 29 fev
+  const feb2028 = getNextPaymentDate(sub31, new Date(2028, 1, 10));
+  assert.equal(feb2028.getMonth(), 1);
+  assert.equal(feb2028.getDate(), 29);
+  assert.equal(isBillingDayClamped(31, feb2028), true);
 });

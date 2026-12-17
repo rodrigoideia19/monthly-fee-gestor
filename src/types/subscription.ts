@@ -26,6 +26,10 @@ export interface Subscription {
   paymentMethod: string;
   status: SubscriptionStatus;
   notes?: string;
+  /** Identificador de serviço predefinido (ex: "spotify", "netflix", "solinca") */
+  presetId?: string;
+  /** Imagem personalizada (data URI base64 otimizada) */
+  customImage?: string;
   /** Períodos marcados como pagos (YYYY-MM para mensais, YYYY para anuais) */
   paidPeriods: string[];
   createdAt: string;

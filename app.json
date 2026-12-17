@@ -40,6 +40,12 @@
           "color": "#6366F1"
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "A aplicação Mensalidades precisa de acesso às tuas fotos para escolheres uma imagem para as tuas subscrições personalizadas."
+        }
+      ],
       "expo-sharing"
     ]
   }

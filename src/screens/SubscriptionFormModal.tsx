@@ -14,6 +14,15 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { PresetPickerModal } from '../components/PresetPickerModal';
+import { ServiceAvatar } from '../components/ServiceAvatar';
+import {
+  FEATURED_PRESET_IDS,
+  getPresetById,
+  SUBSCRIPTION_PRESETS,
+  type SubscriptionPreset,
+} from '../data/presets';
+import { pickCustomSubscriptionImage } from '../services/imagePicker';
 import { CATEGORY_META, COLORS, STATUS_META } from '../theme/colors';
 import {
   type BillingCycle,
@@ -36,6 +45,10 @@ interface SubscriptionFormModalProps {
   onDelete?: (subscription: Subscription) => Promise<void>;
 }
 
+const FEATURED_PRESETS: SubscriptionPreset[] = FEATURED_PRESET_IDS.map((id) =>
+  getPresetById(id),
+).filter((p): p is SubscriptionPreset => Boolean(p));
+
 export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
   visible,
   editingSubscription,
@@ -56,6 +69,11 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
   const [paymentMethod, setPaymentMethod] = useState<string>('Cartão principal');
   const [status, setStatus] = useState<SubscriptionStatus>('Essencial');
   const [notes, setNotes] = useState('');
+  const [presetId, setPresetId] = useState<string | undefined>(undefined);
+  const [customImage, setCustomImage] = useState<string | undefined>(undefined);
+
+  const [presetModalVisible, setPresetModalVisible] = useState(false);
+  const [pickingImage, setPickingImage] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -75,6 +93,8 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
       setPaymentMethod(editingSubscription.paymentMethod);
       setStatus(editingSubscription.status);
       setNotes(editingSubscription.notes ?? '');
+      setPresetId(editingSubscription.presetId);
+      setCustomImage(editingSubscription.customImage);
     } else {
       const today = new Date();
       setName('');
@@ -86,11 +106,60 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
       setPaymentMethod('Cartão principal');
       setStatus('Essencial');
       setNotes('');
+      setPresetId(undefined);
+      setCustomImage(undefined);
     }
   }, [visible, editingSubscription]);
 
+  const handleApplyPreset = (preset: SubscriptionPreset) => {
+    if (Platform.OS !== 'web') {
+      void Haptics.selectionAsync();
+    }
+    setPresetId(preset.id);
+    setCustomImage(undefined);
+    setName(preset.name);
+    setAmountText(preset.defaultAmount.toFixed(2).replace('.', ','));
+    setBillingCycle(preset.defaultCycle);
+    setCategory(preset.category);
+  };
+
+  const handleSwitchToCustom = () => {
+    setPresetId(undefined);
+    if (!editingSubscription) {
+      setName('');
+      setAmountText('');
+    }
+  };
+
+  const handlePickPhoto = async () => {
+    setPickingImage(true);
+    try {
+      const res = await pickCustomSubscriptionImage();
+      if (res.status === 'permission_denied') {
+        Alert.alert(
+          'Permissão necessária',
+          'Ativa o acesso às Fotos nas Definições do iPhone para adicionares uma imagem personalizada.',
+        );
+      } else if (res.status === 'error') {
+        Alert.alert(
+          'Erro ao carregar imagem',
+          'Não foi possível processar a imagem selecionada. Tenta escolher outra foto.',
+        );
+      } else if (res.status === 'ok' && res.dataUri) {
+        setCustomImage(res.dataUri);
+      }
+    } finally {
+      setPickingImage(false);
+    }
+  };
+
   const parsedAmount = parseEuroInput(amountText);
   const hasValidAmount = Number.isFinite(parsedAmount) && parsedAmount > 0;
+  const parsedDayPreview = Number.parseInt(billingDayText.trim(), 10);
+  const showShortMonthHint =
+    Number.isFinite(parsedDayPreview) &&
+    parsedDayPreview >= 29 &&
+    parsedDayPreview <= 31;
 
   const handleSubmit = async () => {
     const trimmedName = name.trim();
@@ -129,6 +198,8 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
       paymentMethod: trimmedMethod,
       status,
       notes: notes.trim() ? notes.trim() : undefined,
+      presetId,
+      customImage,
     };
 
     try {
@@ -211,20 +282,166 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
+            {/* Seletor rápido de serviços populares */}
+            <View style={styles.fieldGroup}>
+              <View style={styles.labelRow}>
+                <Text style={styles.label}>Serviços populares</Text>
+                <Pressable
+                  onPress={() => setPresetModalVisible(true)}
+                  hitSlop={6}
+                  style={styles.seeAllBtn}
+                >
+                  <Ionicons
+                    name="search-outline"
+                    size={13}
+                    color={COLORS.primary}
+                  />
+                  <Text style={styles.seeAllText}>
+                    Ver todos ({SUBSCRIPTION_PRESETS.length})
+                  </Text>
+                </Pressable>
+              </View>
+
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.presetsScrollContent}
+                style={styles.presetsScroll}
+              >
+                <Pressable
+                  onPress={handleSwitchToCustom}
+                  style={[
+                    styles.presetPill,
+                    !presetId && styles.presetPillSelected,
+                  ]}
+                >
+                  <View style={styles.customDotIcon}>
+                    <Ionicons
+                      name="create-outline"
+                      size={14}
+                      color={!presetId ? '#FFFFFF' : COLORS.textSecondary}
+                    />
+                  </View>
+                  <Text
+                    style={[
+                      styles.presetPillText,
+                      !presetId && styles.presetPillTextSelected,
+                    ]}
+                  >
+                    Personalizada
+                  </Text>
+                </Pressable>
+
+                {FEATURED_PRESETS.map((preset) => {
+                  const selected = presetId === preset.id;
+                  return (
+                    <Pressable
+                      key={preset.id}
+                      onPress={() => handleApplyPreset(preset)}
+                      style={[
+                        styles.presetPill,
+                        selected && styles.presetPillSelected,
+                      ]}
+                    >
+                      <ServiceAvatar
+                        category={preset.category}
+                        presetId={preset.id}
+                        size={24}
+                      />
+                      <Text
+                        style={[
+                          styles.presetPillText,
+                          selected && styles.presetPillTextSelected,
+                        ]}
+                      >
+                        {preset.name}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </View>
+
+            {/* Identidade visual: Foto personalizada ou ícone da marca */}
+            <View style={styles.avatarCard}>
+              <ServiceAvatar
+                category={category}
+                presetId={presetId}
+                customImage={customImage}
+                size={56}
+              />
+
+              <View style={styles.avatarInfo}>
+                <Text style={styles.avatarTitle}>
+                  {customImage
+                    ? 'Foto personalizada ativa'
+                    : presetId
+                      ? 'Ícone da marca selecionado'
+                      : 'Foto ou ícone personalizado'}
+                </Text>
+                <Text style={styles.avatarSubtitle}>
+                  {customImage
+                    ? 'Incluída automaticamente nos backups JSON'
+                    : 'Podes escolher uma foto da tua galeria'}
+                </Text>
+
+                <View style={styles.avatarActions}>
+                  <Pressable
+                    onPress={handlePickPhoto}
+                    disabled={pickingImage}
+                    style={({ pressed }) => [
+                      styles.photoBtn,
+                      (pressed || pickingImage) && { opacity: 0.8 },
+                    ]}
+                  >
+                    <Ionicons
+                      name="image-outline"
+                      size={14}
+                      color={COLORS.textPrimary}
+                    />
+                    <Text style={styles.photoBtnText}>
+                      {pickingImage
+                        ? 'A carregar...'
+                        : customImage
+                          ? 'Trocar foto'
+                          : 'Adicionar foto'}
+                    </Text>
+                  </Pressable>
+
+                  {Boolean(customImage) && (
+                    <Pressable
+                      onPress={() => setCustomImage(undefined)}
+                      style={({ pressed }) => [
+                        styles.removePhotoBtn,
+                        pressed && { opacity: 0.8 },
+                      ]}
+                    >
+                      <Ionicons
+                        name="trash-outline"
+                        size={14}
+                        color={COLORS.danger}
+                      />
+                      <Text style={styles.removePhotoText}>Remover</Text>
+                    </Pressable>
+                  )}
+                </View>
+              </View>
+            </View>
+
             {/* Nome do serviço */}
             <View style={styles.fieldGroup}>
               <Text style={styles.label}>Nome do serviço *</Text>
               <TextInput
                 value={name}
                 onChangeText={setName}
-                placeholder="Ex: Netflix, MEO, Ginásio..."
+                placeholder="Ex: Netflix, MEO, Ginásio local..."
                 placeholderTextColor={COLORS.textMuted}
                 style={styles.input}
                 returnKeyType="next"
               />
             </View>
 
-            {/* Valor e Ciclo */}
+            {/* Valor e Dia */}
             <View style={styles.rowTwoCols}>
               <View style={[styles.fieldGroup, styles.flex]}>
                 <Text style={styles.label}>Valor (€) *</Text>
@@ -263,6 +480,22 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
                   ? `Equivale a ${formatEuro(parsedAmount / 12)} por mês`
                   : `Equivale a ${formatEuro(parsedAmount * 12)} por ano`}
               </Text>
+            )}
+
+            {showShortMonthHint && (
+              <View style={styles.dayHintBox}>
+                <Ionicons
+                  name="information-circle-outline"
+                  size={16}
+                  color={COLORS.info}
+                />
+                <Text style={styles.dayHintText}>
+                  Em meses com menos de {parsedDayPreview} dias (ex.: fevereiro
+                  ou abril), o pagamento ajusta automaticamente para o último
+                  dia do mês (28/29 ou 30), mantendo o dia {parsedDayPreview}{' '}
+                  nos restantes meses.
+                </Text>
+              </View>
             )}
 
             {/* Ciclo de faturação */}
@@ -501,6 +734,14 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
             )}
           </ScrollView>
         </KeyboardAvoidingView>
+
+        <PresetPickerModal
+          visible={presetModalVisible}
+          selectedPresetId={presetId}
+          onClose={() => setPresetModalVisible(false)}
+          onSelectPreset={handleApplyPreset}
+          onSelectCustom={handleSwitchToCustom}
+        />
       </SafeAreaView>
     </Modal>
   );
@@ -546,9 +787,130 @@ const styles = StyleSheet.create({
   fieldGroup: {
     gap: 8,
   },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   label: {
     color: COLORS.textSecondary,
     fontSize: 13,
+    fontWeight: '600',
+  },
+  seeAllBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: COLORS.primarySoft,
+    borderWidth: 1,
+    borderColor: COLORS.primaryBorder,
+  },
+  seeAllText: {
+    color: COLORS.primary,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  presetsScroll: {
+    marginHorizontal: -18,
+  },
+  presetsScrollContent: {
+    paddingHorizontal: 18,
+    gap: 8,
+  },
+  presetPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    borderRadius: 13,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  presetPillSelected: {
+    backgroundColor: COLORS.primarySoft,
+    borderColor: COLORS.primary,
+  },
+  customDotIcon: {
+    width: 24,
+    height: 24,
+    borderRadius: 8,
+    backgroundColor: COLORS.surfaceElevated,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  presetPillText: {
+    color: COLORS.textSecondary,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  presetPillTextSelected: {
+    color: COLORS.textPrimary,
+    fontWeight: '700',
+  },
+  avatarCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 14,
+    borderRadius: 16,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  avatarInfo: {
+    flex: 1,
+    gap: 3,
+  },
+  avatarTitle: {
+    color: COLORS.textPrimary,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  avatarSubtitle: {
+    color: COLORS.textSecondary,
+    fontSize: 12,
+  },
+  avatarActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 6,
+  },
+  photoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 10,
+    backgroundColor: COLORS.surfaceElevated,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  photoBtnText: {
+    color: COLORS.textPrimary,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  removePhotoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 10,
+    backgroundColor: COLORS.dangerSoft,
+    borderWidth: 1,
+    borderColor: COLORS.dangerBorder,
+  },
+  removePhotoText: {
+    color: COLORS.danger,
+    fontSize: 12,
     fontWeight: '600',
   },
   input: {
@@ -599,6 +961,23 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     marginTop: -10,
+  },
+  dayHintBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    padding: 11,
+    borderRadius: 12,
+    backgroundColor: COLORS.infoSoft,
+    borderWidth: 1,
+    borderColor: 'rgba(56, 189, 248, 0.3)',
+    marginTop: -6,
+  },
+  dayHintText: {
+    flex: 1,
+    color: '#BAE6FD',
+    fontSize: 12,
+    lineHeight: 17,
   },
   segmented: {
     flexDirection: 'row',

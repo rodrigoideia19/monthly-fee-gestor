@@ -86,6 +86,7 @@ export function createSampleSubscriptions(
     {
       id: generateId(),
       name: 'MEO Fibra + Telemóvel',
+      presetId: 'meo',
       amount: 46.99,
       billingCycle: 'monthly',
       billingDay: d2.getDate(),
@@ -100,6 +101,7 @@ export function createSampleSubscriptions(
     {
       id: generateId(),
       name: 'Spotify Premium',
+      presetId: 'spotify',
       amount: 8.99,
       billingCycle: 'monthly',
       billingDay: d1.getDate(),
@@ -114,6 +116,7 @@ export function createSampleSubscriptions(
     {
       id: generateId(),
       name: 'Ginásio Solinca',
+      presetId: 'solinca',
       amount: 39.9,
       billingCycle: 'monthly',
       billingDay: d3.getDate(),
@@ -128,6 +131,7 @@ export function createSampleSubscriptions(
     {
       id: generateId(),
       name: 'Passe Navegante Metropolitano',
+      presetId: 'navegante',
       amount: 40.0,
       billingCycle: 'monthly',
       billingDay: d4.getDate(),
@@ -142,6 +146,7 @@ export function createSampleSubscriptions(
     {
       id: generateId(),
       name: 'Amazon Prime',
+      presetId: 'amazon-prime',
       amount: 49.9,
       billingCycle: 'annual',
       billingDay: d5.getDate(),

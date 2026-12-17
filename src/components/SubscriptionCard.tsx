@@ -8,7 +8,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { CATEGORY_META, COLORS, STATUS_META } from '../theme/colors';
+import { COLORS, STATUS_META } from '../theme/colors';
 import type { Subscription } from '../types/subscription';
 import { formatEuro, getMonthlyEquivalent } from '../utils/currency';
 import {
@@ -16,9 +16,11 @@ import {
   formatShortDatePT,
   getDaysUntilNextPayment,
   getNextPaymentDate,
+  isBillingDayClamped,
   isDueWithinDays,
   isPaidForCurrentPeriod,
 } from '../utils/dates';
+import { ServiceAvatar } from './ServiceAvatar';
 
 interface SubscriptionCardProps {
   subscription: Subscription;
@@ -37,8 +39,8 @@ export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
   const dueSoon = isDueWithinDays(subscription, 3);
   const nextDate = getNextPaymentDate(subscription);
   const daysUntil = getDaysUntilNextPayment(subscription);
+  const clamped = isBillingDayClamped(subscription.billingDay, nextDate);
 
-  const categoryMeta = CATEGORY_META[subscription.category];
   const statusMeta = STATUS_META[subscription.status];
   const monthlyEq = getMonthlyEquivalent(subscription);
 
@@ -66,13 +68,12 @@ export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
     >
       {/* Topo do cartão */}
       <View style={styles.topRow}>
-        <View style={[styles.iconBox, { backgroundColor: categoryMeta.bg }]}>
-          <Ionicons
-            name={categoryMeta.icon}
-            size={21}
-            color={categoryMeta.color}
-          />
-        </View>
+        <ServiceAvatar
+          category={subscription.category}
+          presetId={subscription.presetId}
+          customImage={subscription.customImage}
+          size={44}
+        />
 
         <View style={styles.infoColumn}>
           <View style={styles.titleRow}>
@@ -129,10 +130,10 @@ export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
             ]}
           >
             {dueSoon
-              ? `${formatCountdownPT(daysUntil)} · ${formatShortDatePT(nextDate)}`
+              ? `${formatCountdownPT(daysUntil)} · ${formatShortDatePT(nextDate)}${clamped ? ` (ajust. dia ${subscription.billingDay})` : ''}`
               : paid
-                ? `Próx. ${formatShortDatePT(nextDate)}`
-                : `Dia ${formatShortDatePT(nextDate)} (${daysUntil}d)`}
+                ? `Próx. ${formatShortDatePT(nextDate)}${clamped ? ` (ajust. dia ${subscription.billingDay})` : ''}`
+                : `Dia ${formatShortDatePT(nextDate)} (${daysUntil}d)${clamped ? ` · ajust. dia ${subscription.billingDay}` : ''}`}
           </Text>
         </View>
 
@@ -248,13 +249,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-  },
-  iconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   infoColumn: {
     flex: 1,

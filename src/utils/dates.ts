@@ -229,6 +229,21 @@ export function sortByNextPaymentDate<T extends Subscription>(
 }
 
 /**
+ * Indica se o dia de débito configurado foi ajustado para o último dia de um mês mais curto
+ * (ex: dia 31 ajustado para 28/29 em fevereiro ou 30 em abril).
+ */
+export function isBillingDayClamped(
+  billingDay: number,
+  paymentDate: Date,
+): boolean {
+  const maxDayInMonth = getDaysInMonth(
+    paymentDate.getFullYear(),
+    paymentDate.getMonth(),
+  );
+  return billingDay > maxDayInMonth;
+}
+
+/**
  * Formata uma data curta em PT-PT: ex. "19 dez" ou "19 dez 2027".
  */
 export function formatShortDatePT(

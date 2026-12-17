@@ -123,6 +123,16 @@ export function parseBackupJson(rawJson: string): ParsedBackupResult {
         ? rec.notes.trim()
         : undefined;
 
+    const presetId =
+      typeof rec.presetId === 'string' && rec.presetId.trim()
+        ? rec.presetId.trim()
+        : undefined;
+
+    const customImage =
+      typeof rec.customImage === 'string' && rec.customImage.trim()
+        ? rec.customImage.trim()
+        : undefined;
+
     const paidPeriods = Array.isArray(rec.paidPeriods)
       ? rec.paidPeriods.filter((p): p is string => typeof p === 'string')
       : [];
@@ -147,6 +157,8 @@ export function parseBackupJson(rawJson: string): ParsedBackupResult {
       paymentMethod,
       status,
       notes,
+      presetId,
+      customImage,
       paidPeriods,
       createdAt: typeof rec.createdAt === 'string' ? rec.createdAt : nowIso,
       updatedAt: typeof rec.updatedAt === 'string' ? rec.updatedAt : nowIso,
