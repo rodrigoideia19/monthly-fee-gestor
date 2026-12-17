@@ -12,6 +12,7 @@ import {
   getDaysUntilNextPayment,
   getNextPaymentDate,
   getNextReminderDate,
+  getReminderSchedule,
   isBillingDayClamped,
   isDueWithinDays,
   sortByNextPaymentDate,
@@ -124,7 +125,12 @@ test('createBackupJson e parseBackupJson preservam dados, presetId e foto person
       customImage: 'data:image/jpeg;base64,AAAA',
     }),
   ];
-  const settings: AppSettings = { notificationsEnabled: true, reminderHour: 10 };
+  const settings: AppSettings = {
+    notificationsEnabled: true,
+    reminderHour: 10,
+    reminderDaysBefore: 5,
+    reminderRepeatCount: 3,
+  };
 
   const json = createBackupJson(subs, settings);
   const restored = parseBackupJson(json);
@@ -138,6 +144,8 @@ test('createBackupJson e parseBackupJson preservam dados, presetId e foto person
     'data:image/jpeg;base64,AAAA',
   );
   assert.equal(restored.settings?.reminderHour, 10);
+  assert.equal(restored.settings?.reminderDaysBefore, 5);
+  assert.equal(restored.settings?.reminderRepeatCount, 3);
 
   assert.throws(() => parseBackupJson('not json'));
   assert.throws(() => parseBackupJson('{"hello":"world"}'));
@@ -172,4 +180,29 @@ test('dia 31 ajusta em fevereiro (28/29) e abril (30), recuperando dia 31 nos me
   assert.equal(feb2028.getMonth(), 1);
   assert.equal(feb2028.getDate(), 29);
   assert.equal(isBillingDayClamped(31, feb2028), true);
+});
+
+test('getReminderSchedule agenda múltiplos avisos com antecedência configurável', () => {
+  const now = new Date(2026, 11, 10, 8, 0, 0); // 10 dez 2026 08:00
+  const sub = baseSub({ billingDay: 20 }); // vence 20 dez
+
+  // 5 dias antes, 3 vezes -> 15 dez (5d), 18 dez (2d), 20 dez (0d) às 09:00
+  const slots3 = getReminderSchedule(sub, 5, 3, 9, now);
+  assert.equal(slots3.length, 3);
+  assert.deepEqual(
+    slots3.map((s) => s.triggerDate.getDate()),
+    [15, 18, 20],
+  );
+  assert.deepEqual(
+    slots3.map((s) => s.daysBeforeDue),
+    [5, 2, 0],
+  );
+
+  // 0 dias (no próprio dia), 2 vezes -> 20 dez às 09:00 e às 13:00
+  const slotsSameDay = getReminderSchedule(sub, 0, 2, 9, now);
+  assert.equal(slotsSameDay.length, 2);
+  assert.deepEqual(
+    slotsSameDay.map((s) => s.triggerDate.getHours()),
+    [9, 13],
+  );
 });

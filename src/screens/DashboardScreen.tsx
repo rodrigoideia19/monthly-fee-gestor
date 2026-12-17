@@ -10,13 +10,14 @@ import {
   View,
 } from 'react-native';
 import { EmptyState } from '../components/EmptyState';
-import { type DashboardFilter, FilterBar } from '../components/FilterBar';
 import { SubscriptionCard } from '../components/SubscriptionCard';
 import { SummaryHeader } from '../components/SummaryHeader';
 import { useSubscriptions } from '../context/SubscriptionsContext';
 import { COLORS } from '../theme/colors';
 import { MONTH_NAMES_PT, type Subscription } from '../types/subscription';
-import { isDueWithinDays, isPaidForCurrentPeriod } from '../utils/dates';
+import { isPaidForCurrentPeriod } from '../utils/dates';
+
+type ListTab = 'upcoming' | 'previous';
 
 interface DashboardScreenProps {
   onAddNew: () => void;
@@ -37,51 +38,27 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
     loadSampleData,
   } = useSubscriptions();
 
-  const [activeFilter, setActiveFilter] = useState<DashboardFilter>('all');
+  const [listTab, setListTab] = useState<ListTab>('upcoming');
 
   const now = new Date();
   const currentMonthTitle = `${MONTH_NAMES_PT[now.getMonth()]} ${now.getFullYear()}`;
 
-  const filterCounts = useMemo<Record<DashboardFilter, number>>(() => {
-    let unpaid = 0;
-    let paid = 0;
-    let toCancel = 0;
+  const { upcomingList, previousList } = useMemo(() => {
+    const upcoming: Subscription[] = [];
+    const previous: Subscription[] = [];
 
     for (const sub of sortedSubscriptions) {
       if (isPaidForCurrentPeriod(sub)) {
-        paid += 1;
+        previous.push(sub);
       } else {
-        unpaid += 1;
-      }
-      if (sub.status === 'A cancelar') {
-        toCancel += 1;
+        upcoming.push(sub);
       }
     }
 
-    return {
-      all: sortedSubscriptions.length,
-      due_soon: dueSoonSubscriptions.length,
-      unpaid,
-      paid,
-      to_cancel: toCancel,
-    };
-  }, [sortedSubscriptions, dueSoonSubscriptions]);
+    return { upcomingList: upcoming, previousList: previous };
+  }, [sortedSubscriptions]);
 
-  const filteredList = useMemo(() => {
-    switch (activeFilter) {
-      case 'due_soon':
-        return sortedSubscriptions.filter((s) => isDueWithinDays(s, 3));
-      case 'unpaid':
-        return sortedSubscriptions.filter((s) => !isPaidForCurrentPeriod(s));
-      case 'paid':
-        return sortedSubscriptions.filter((s) => isPaidForCurrentPeriod(s));
-      case 'to_cancel':
-        return sortedSubscriptions.filter((s) => s.status === 'A cancelar');
-      case 'all':
-      default:
-        return sortedSubscriptions;
-    }
-  }, [sortedSubscriptions, activeFilter]);
+  const displayedList = listTab === 'upcoming' ? upcomingList : previousList;
 
   const handleDelete = (subscription: Subscription) => {
     Alert.alert(
@@ -111,7 +88,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
 
   return (
     <View style={styles.container}>
-      {/* Cabeçalho */}
+      {/* Cabeçalho minimalista */}
       <View style={styles.header}>
         <View>
           <Text style={styles.headerTitle}>Mensalidades</Text>
@@ -133,7 +110,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
       </View>
 
       <FlatList
-        data={filteredList}
+        data={displayedList}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
@@ -146,20 +123,75 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
             />
 
             {sortedSubscriptions.length > 0 && (
-              <>
-                <View style={styles.sectionHeader}>
-                  <Text style={styles.sectionTitle}>Próximos pagamentos</Text>
-                  <Text style={styles.sectionHint}>
-                    Ordenado por data de débito
+              <View style={styles.tabsContainer}>
+                <Pressable
+                  onPress={() => setListTab('upcoming')}
+                  style={[
+                    styles.tabPill,
+                    listTab === 'upcoming' && styles.tabPillActive,
+                  ]}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: listTab === 'upcoming' }}
+                >
+                  <Text
+                    style={[
+                      styles.tabPillText,
+                      listTab === 'upcoming' && styles.tabPillTextActive,
+                    ]}
+                  >
+                    Por vir
                   </Text>
-                </View>
+                  <View
+                    style={[
+                      styles.tabCountBadge,
+                      listTab === 'upcoming' && styles.tabCountBadgeActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.tabCountText,
+                        listTab === 'upcoming' && styles.tabCountTextActive,
+                      ]}
+                    >
+                      {upcomingList.length}
+                    </Text>
+                  </View>
+                </Pressable>
 
-                <FilterBar
-                  activeFilter={activeFilter}
-                  onSelectFilter={setActiveFilter}
-                  counts={filterCounts}
-                />
-              </>
+                <Pressable
+                  onPress={() => setListTab('previous')}
+                  style={[
+                    styles.tabPill,
+                    listTab === 'previous' && styles.tabPillActive,
+                  ]}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: listTab === 'previous' }}
+                >
+                  <Text
+                    style={[
+                      styles.tabPillText,
+                      listTab === 'previous' && styles.tabPillTextActive,
+                    ]}
+                  >
+                    Anteriores
+                  </Text>
+                  <View
+                    style={[
+                      styles.tabCountBadge,
+                      listTab === 'previous' && styles.tabCountBadgeActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.tabCountText,
+                        listTab === 'previous' && styles.tabCountTextActive,
+                      ]}
+                    >
+                      {previousList.length}
+                    </Text>
+                  </View>
+                </Pressable>
+              </View>
             )}
           </>
         }
@@ -174,18 +206,55 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
           />
         )}
         ListEmptyComponent={
-          <EmptyState
-            isFiltered={sortedSubscriptions.length > 0}
-            onAddNew={onAddNew}
-            onLoadSamples={
-              sortedSubscriptions.length === 0
-                ? () => {
-                    void loadSampleData();
-                  }
-                : undefined
-            }
-            onResetFilter={() => setActiveFilter('all')}
-          />
+          sortedSubscriptions.length === 0 ? (
+            <EmptyState
+              isFiltered={false}
+              onAddNew={onAddNew}
+              onLoadSamples={() => {
+                void loadSampleData();
+              }}
+            />
+          ) : listTab === 'upcoming' ? (
+            <View style={styles.tabEmptyCard}>
+              <View style={styles.allPaidIcon}>
+                <Ionicons
+                  name="checkmark-done-outline"
+                  size={28}
+                  color={COLORS.success}
+                />
+              </View>
+              <Text style={styles.tabEmptyTitle}>Tudo pago este mês!</Text>
+              <Text style={styles.tabEmptySub}>
+                Todas as tuas mensalidades estão na aba &quot;Anteriores&quot;.
+              </Text>
+              <Pressable
+                onPress={() => setListTab('previous')}
+                style={({ pressed }) => [
+                  styles.switchTabBtn,
+                  pressed && { opacity: 0.8 },
+                ]}
+              >
+                <Text style={styles.switchTabBtnText}>Ver anteriores</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <View style={styles.tabEmptyCard}>
+              <View style={styles.neutralIcon}>
+                <Ionicons
+                  name="time-outline"
+                  size={26}
+                  color={COLORS.textSecondary}
+                />
+              </View>
+              <Text style={styles.tabEmptyTitle}>
+                Sem pagamentos concluídos
+              </Text>
+              <Text style={styles.tabEmptySub}>
+                Quando marcares uma subscrição como paga em &quot;Por vir&quot;,
+                ela passa automaticamente para aqui.
+              </Text>
+            </View>
+          )
         }
       />
     </View>
@@ -218,9 +287,9 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     color: COLORS.textPrimary,
-    fontSize: 26,
+    fontSize: 27,
     fontWeight: '800',
-    letterSpacing: -0.5,
+    letterSpacing: -0.6,
   },
   headerSubtitle: {
     color: COLORS.textSecondary,
@@ -234,7 +303,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     paddingHorizontal: 14,
     paddingVertical: 9,
-    borderRadius: 12,
+    borderRadius: 13,
   },
   addBtnText: {
     color: '#FFFFFF',
@@ -245,19 +314,107 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 28,
   },
-  sectionHeader: {
+  tabsContainer: {
     flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    marginBottom: 10,
+    backgroundColor: COLORS.surface,
+    borderRadius: 15,
+    padding: 4,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    marginBottom: 14,
   },
-  sectionTitle: {
-    color: COLORS.textPrimary,
-    fontSize: 17,
+  tabPill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    paddingVertical: 10,
+    borderRadius: 11,
+  },
+  tabPillActive: {
+    backgroundColor: COLORS.primary,
+  },
+  tabPillText: {
+    color: COLORS.textSecondary,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  tabPillTextActive: {
+    color: '#FFFFFF',
     fontWeight: '700',
   },
-  sectionHint: {
-    color: COLORS.textMuted,
-    fontSize: 12,
+  tabCountBadge: {
+    minWidth: 22,
+    height: 20,
+    paddingHorizontal: 6,
+    borderRadius: 999,
+    backgroundColor: COLORS.surfaceElevated,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabCountBadgeActive: {
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+  },
+  tabCountText: {
+    color: COLORS.textSecondary,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  tabCountTextActive: {
+    color: '#FFFFFF',
+  },
+  tabEmptyCard: {
+    alignItems: 'center',
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    padding: 28,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  allPaidIcon: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: COLORS.successSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  neutralIcon: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: COLORS.surfaceElevated,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  tabEmptyTitle: {
+    color: COLORS.textPrimary,
+    fontSize: 16,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  tabEmptySub: {
+    color: COLORS.textSecondary,
+    fontSize: 13,
+    lineHeight: 19,
+    textAlign: 'center',
+    marginTop: 5,
+  },
+  switchTabBtn: {
+    marginTop: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: COLORS.surfaceElevated,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  switchTabBtnText: {
+    color: COLORS.textPrimary,
+    fontSize: 13,
+    fontWeight: '600',
   },
 });

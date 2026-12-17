@@ -156,9 +156,154 @@ export function isDueWithinDays(
   return diff >= 0 && diff <= days;
 }
 
+export interface ScheduledReminderSlot {
+  triggerDate: Date;
+  dueDate: Date;
+  daysBeforeDue: number;
+  index: number;
+  total: number;
+}
+
+function getFollowingDueDate(
+  subscription: Pick<Subscription, 'billingCycle' | 'billingDay'>,
+  currentDue: Date,
+): Date {
+  if (subscription.billingCycle === 'monthly') {
+    const nextMonth = currentDue.getMonth() === 11 ? 0 : currentDue.getMonth() + 1;
+    const nextYear =
+      currentDue.getMonth() === 11
+        ? currentDue.getFullYear() + 1
+        : currentDue.getFullYear();
+    return createClampedLocalDate(nextYear, nextMonth, subscription.billingDay);
+  }
+
+  return createClampedLocalDate(
+    currentDue.getFullYear() + 1,
+    currentDue.getMonth(),
+    subscription.billingDay,
+  );
+}
+
+function buildSlotsForDueDate(
+  dueDate: Date,
+  daysBefore: number,
+  repeatCount: number,
+  reminderHour: number,
+): { triggerDate: Date; daysBeforeDue: number }[] {
+  const safeDays = Math.max(0, Math.min(14, Math.floor(daysBefore)));
+  const safeRepeat = Math.max(1, Math.min(3, Math.floor(repeatCount)));
+  const safeHour = Math.max(0, Math.min(23, Math.floor(reminderHour)));
+
+  const rawOffsets: { dayOffset: number; hour: number }[] = [];
+
+  if (safeRepeat === 1) {
+    rawOffsets.push({ dayOffset: safeDays, hour: safeHour });
+  } else if (safeRepeat === 2) {
+    if (safeDays >= 1) {
+      rawOffsets.push({ dayOffset: safeDays, hour: safeHour });
+      rawOffsets.push({ dayOffset: 0, hour: safeHour });
+    } else {
+      const secondHour = safeHour <= 17 ? safeHour + 4 : Math.max(8, safeHour - 4);
+      rawOffsets.push({ dayOffset: 0, hour: Math.min(safeHour, secondHour) });
+      rawOffsets.push({ dayOffset: 0, hour: Math.max(safeHour, secondHour) });
+    }
+  } else {
+    // 3 avisos
+    if (safeDays >= 2) {
+      const midDay = Math.floor(safeDays / 2);
+      rawOffsets.push({ dayOffset: safeDays, hour: safeHour });
+      rawOffsets.push({ dayOffset: midDay, hour: safeHour });
+      rawOffsets.push({ dayOffset: 0, hour: safeHour });
+    } else if (safeDays === 1) {
+      const secondSameDay = safeHour <= 17 ? safeHour + 4 : Math.min(22, safeHour + 2);
+      rawOffsets.push({ dayOffset: 1, hour: safeHour });
+      rawOffsets.push({ dayOffset: 0, hour: safeHour });
+      rawOffsets.push({ dayOffset: 0, hour: secondSameDay });
+    } else {
+      const base = Math.min(safeHour, 14);
+      rawOffsets.push({ dayOffset: 0, hour: base });
+      rawOffsets.push({ dayOffset: 0, hour: base + 3 });
+      rawOffsets.push({ dayOffset: 0, hour: base + 6 });
+    }
+  }
+
+  const seenTimestamps = new Set<number>();
+  const result: { triggerDate: Date; daysBeforeDue: number }[] = [];
+
+  for (const item of rawOffsets) {
+    const dt = new Date(
+      dueDate.getFullYear(),
+      dueDate.getMonth(),
+      dueDate.getDate() - item.dayOffset,
+      item.hour,
+      0,
+      0,
+      0,
+    );
+    const ts = dt.getTime();
+    if (!seenTimestamps.has(ts)) {
+      seenTimestamps.add(ts);
+      result.push({ triggerDate: dt, daysBeforeDue: item.dayOffset });
+    }
+  }
+
+  return result.sort(
+    (a, b) => a.triggerDate.getTime() - b.triggerDate.getTime(),
+  );
+}
+
 /**
- * Calcula a data/hora do lembrete (2 dias antes do pagamento, à hora indicada).
- * Se a data do lembrete já passou (ex: pagamento é amanhã), avança para o ciclo seguinte.
+ * Calcula todos os lembretes (1 a 3) para o próximo ciclo elegível de uma subscrição,
+ * começando `daysBefore` dias antes do vencimento.
+ */
+export function getReminderSchedule(
+  subscription: Pick<
+    Subscription,
+    'billingCycle' | 'billingDay' | 'billingMonth' | 'paidPeriods'
+  >,
+  daysBefore: number = 2,
+  repeatCount: number = 1,
+  reminderHour: number = 9,
+  now: Date = new Date(),
+): ScheduledReminderSlot[] {
+  const nextDue = getNextPaymentDate(subscription, now);
+  const currentCycleSlots = buildSlotsForDueDate(
+    nextDue,
+    daysBefore,
+    repeatCount,
+    reminderHour,
+  ).filter((slot) => slot.triggerDate.getTime() > now.getTime());
+
+  if (currentCycleSlots.length > 0) {
+    const total = currentCycleSlots.length;
+    return currentCycleSlots.map((slot, idx) => ({
+      triggerDate: slot.triggerDate,
+      dueDate: nextDue,
+      daysBeforeDue: slot.daysBeforeDue,
+      index: idx + 1,
+      total,
+    }));
+  }
+
+  const followingDue = getFollowingDueDate(subscription, nextDue);
+  const followingSlots = buildSlotsForDueDate(
+    followingDue,
+    daysBefore,
+    repeatCount,
+    reminderHour,
+  );
+  const total = followingSlots.length;
+  return followingSlots.map((slot, idx) => ({
+    triggerDate: slot.triggerDate,
+    dueDate: followingDue,
+    daysBeforeDue: slot.daysBeforeDue,
+    index: idx + 1,
+    total,
+  }));
+}
+
+/**
+ * Compatibilidade direta: devolve a data/hora do primeiro lembrete seguinte.
  */
 export function getNextReminderDate(
   subscription: Pick<
@@ -169,46 +314,48 @@ export function getNextReminderDate(
   reminderHour: number = 9,
   now: Date = new Date(),
 ): Date {
-  const nextDue = getNextPaymentDate(subscription, now);
-  const candidate = new Date(
-    nextDue.getFullYear(),
-    nextDue.getMonth(),
-    nextDue.getDate() - daysBefore,
+  const slots = getReminderSchedule(
+    subscription,
+    daysBefore,
+    1,
     reminderHour,
-    0,
-    0,
-    0,
+    now,
   );
+  return slots[0].triggerDate;
+}
 
-  if (candidate.getTime() > now.getTime()) {
-    return candidate;
+/**
+ * Descrição legível em PT-PT da regra de lembretes configurada.
+ */
+export function describeReminderSchedulePT(
+  daysBefore: number,
+  repeatCount: number,
+  reminderHour: number,
+): string {
+  const hourStr = `${String(reminderHour).padStart(2, '0')}:00`;
+  const dayLabel = (d: number): string => {
+    if (d <= 0) return 'no próprio dia';
+    if (d === 1) return '1 dia antes';
+    return `${d} dias antes`;
+  };
+
+  if (repeatCount <= 1) {
+    return `1 aviso ${dayLabel(daysBefore)}, às ${hourStr}.`;
   }
-
-  // Já passou a janela de 2 dias antes para este ciclo -> agenda para o ciclo seguinte
-  const followingDue =
-    subscription.billingCycle === 'monthly'
-      ? createClampedLocalDate(
-          nextDue.getMonth() === 11
-            ? nextDue.getFullYear() + 1
-            : nextDue.getFullYear(),
-          nextDue.getMonth() === 11 ? 0 : nextDue.getMonth() + 1,
-          subscription.billingDay,
-        )
-      : createClampedLocalDate(
-          nextDue.getFullYear() + 1,
-          nextDue.getMonth(),
-          subscription.billingDay,
-        );
-
-  return new Date(
-    followingDue.getFullYear(),
-    followingDue.getMonth(),
-    followingDue.getDate() - daysBefore,
-    reminderHour,
-    0,
-    0,
-    0,
-  );
+  if (repeatCount === 2) {
+    if (daysBefore >= 1) {
+      return `2 avisos: ${dayLabel(daysBefore)} e no próprio dia, às ${hourStr}.`;
+    }
+    return `2 avisos no próprio dia do pagamento (com 4h de intervalo).`;
+  }
+  if (daysBefore >= 2) {
+    const mid = Math.floor(daysBefore / 2);
+    return `3 avisos: ${dayLabel(daysBefore)}, ${dayLabel(mid)} e no próprio dia, às ${hourStr}.`;
+  }
+  if (daysBefore === 1) {
+    return `3 avisos: 1 dia antes às ${hourStr} e 2 avisos no próprio dia.`;
+  }
+  return `3 avisos distribuídos ao longo do próprio dia do pagamento.`;
 }
 
 /**

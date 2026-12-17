@@ -7,6 +7,8 @@ const SETTINGS_KEY = '@mensalidades:settings:v1';
 export const DEFAULT_SETTINGS: AppSettings = {
   notificationsEnabled: true,
   reminderHour: 9,
+  reminderDaysBefore: 2,
+  reminderRepeatCount: 1,
 };
 
 export async function loadSubscriptions(): Promise<Subscription[]> {
@@ -47,6 +49,18 @@ export async function loadSettings(): Promise<AppSettings> {
         parsed.reminderHour <= 23
           ? parsed.reminderHour
           : DEFAULT_SETTINGS.reminderHour,
+      reminderDaysBefore:
+        typeof parsed.reminderDaysBefore === 'number' &&
+        parsed.reminderDaysBefore >= 0 &&
+        parsed.reminderDaysBefore <= 14
+          ? Math.floor(parsed.reminderDaysBefore)
+          : DEFAULT_SETTINGS.reminderDaysBefore,
+      reminderRepeatCount:
+        typeof parsed.reminderRepeatCount === 'number' &&
+        parsed.reminderRepeatCount >= 1 &&
+        parsed.reminderRepeatCount <= 3
+          ? Math.floor(parsed.reminderRepeatCount)
+          : DEFAULT_SETTINGS.reminderRepeatCount,
     };
   } catch (error) {
     console.warn('[storage] Erro ao carregar definições:', error);

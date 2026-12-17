@@ -45,6 +45,10 @@ export interface AppSettings {
   notificationsEnabled: boolean;
   /** Hora local para os lembretes (0 a 23), por defeito 9 (09:00) */
   reminderHour: number;
+  /** Quantos dias antes da data de pagamento começar a avisar (0 = próprio dia) */
+  reminderDaysBefore: number;
+  /** Quantas notificações enviar por cada ciclo de pagamento (1 a 3) */
+  reminderRepeatCount: number;
 }
 
 export interface BackupPayload {

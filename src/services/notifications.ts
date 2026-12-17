@@ -4,12 +4,13 @@ import type { AppSettings, Subscription } from '../types/subscription';
 import { formatEuro } from '../utils/currency';
 import {
   formatShortDatePT,
-  getNextPaymentDate,
-  getNextReminderDate,
+  getReminderSchedule,
+  sortByNextPaymentDate,
 } from '../utils/dates';
 
 const ANDROID_CHANNEL_ID = 'mensalidades-lembretes';
-const DAYS_BEFORE_REMINDER = 2;
+/** O iOS limita notificações locais agendadas a 64 por aplicação */
+const MAX_PENDING_NOTIFICATIONS = 60;
 
 let handlerConfigured = false;
 
@@ -78,9 +79,19 @@ export async function cancelAllPaymentReminders(): Promise<void> {
   }
 }
 
+function buildReminderTitle(serviceName: string, daysBeforeDue: number): string {
+  if (daysBeforeDue <= 0) {
+    return `Pagamento hoje: ${serviceName}`;
+  }
+  if (daysBeforeDue === 1) {
+    return `Pagamento amanhã: ${serviceName}`;
+  }
+  return `Pagamento em ${daysBeforeDue} dias: ${serviceName}`;
+}
+
 /**
- * Reagenda todas as notificações locais para avisar 2 dias antes de cada data de pagamento.
- * Devolve o número de notificações agendadas.
+ * Reagenda todas as notificações locais de acordo com a antecedência e número de avisos escolhidos.
+ * Dá prioridade aos pagamentos mais próximos e respeita o limite de 64 notificações do iOS.
  */
 export async function syncPaymentNotifications(
   subscriptions: Subscription[],
@@ -105,44 +116,65 @@ export async function syncPaymentNotifications(
   await cancelAllPaymentReminders();
 
   const now = new Date();
-  let scheduledCount = 0;
+  const ordered = sortByNextPaymentDate(subscriptions, now);
 
-  for (const sub of subscriptions) {
-    const reminderDate = getNextReminderDate(
+  interface PendingJob {
+    sub: Subscription;
+    triggerDate: Date;
+    dueDate: Date;
+    daysBeforeDue: number;
+    index: number;
+    total: number;
+  }
+
+  const jobs: PendingJob[] = [];
+  for (const sub of ordered) {
+    const slots = getReminderSchedule(
       sub,
-      DAYS_BEFORE_REMINDER,
+      settings.reminderDaysBefore,
+      settings.reminderRepeatCount,
       settings.reminderHour,
       now,
     );
+    for (const slot of slots) {
+      jobs.push({
+        sub,
+        triggerDate: slot.triggerDate,
+        dueDate: slot.dueDate,
+        daysBeforeDue: slot.daysBeforeDue,
+        index: slot.index,
+        total: slot.total,
+      });
+    }
+  }
 
-    // Determinar a data do pagamento correspondente a este lembrete
-    const dueDate = new Date(
-      reminderDate.getFullYear(),
-      reminderDate.getMonth(),
-      reminderDate.getDate() + DAYS_BEFORE_REMINDER,
-    );
+  // Agendar primeiro os avisos cronologicamente mais próximos (limite seguro iOS)
+  jobs.sort((a, b) => a.triggerDate.getTime() - b.triggerDate.getTime());
+  const cappedJobs = jobs.slice(0, MAX_PENDING_NOTIFICATIONS);
 
-    const formattedAmount = formatEuro(sub.amount);
-    const formattedDate = formatShortDatePT(dueDate, now);
-    const extraHint =
-      sub.status === 'A cancelar'
-        ? ' (Marcada como "A cancelar")'
-        : '';
+  let scheduledCount = 0;
+  for (const job of cappedJobs) {
+    const formattedAmount = formatEuro(job.sub.amount);
+    const formattedDate = formatShortDatePT(job.dueDate, now);
+    const repeatSuffix =
+      job.total > 1 ? ` · aviso ${job.index}/${job.total}` : '';
+    const cancelHint =
+      job.sub.status === 'A cancelar' ? ' (Marcada "A cancelar")' : '';
 
     try {
       await Notifications.scheduleNotificationAsync({
         content: {
-          title: `Pagamento em 2 dias: ${sub.name}`,
-          body: `${formattedAmount} previsto para ${formattedDate} via ${sub.paymentMethod}.${extraHint}`,
+          title: buildReminderTitle(job.sub.name, job.daysBeforeDue),
+          body: `${formattedAmount} previsto para ${formattedDate} via ${job.sub.paymentMethod}${repeatSuffix}.${cancelHint}`,
           sound: true,
           data: {
-            subscriptionId: sub.id,
-            dueDate: getNextPaymentDate(sub, now).toISOString(),
+            subscriptionId: job.sub.id,
+            dueDate: job.dueDate.toISOString(),
           },
         },
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.DATE,
-          date: reminderDate,
+          date: job.triggerDate,
           ...(Platform.OS === 'android'
             ? { channelId: ANDROID_CHANNEL_ID }
             : {}),
@@ -151,7 +183,7 @@ export async function syncPaymentNotifications(
       scheduledCount += 1;
     } catch (error) {
       console.warn(
-        `[notifications] Falha ao agendar lembrete para ${sub.name}:`,
+        `[notifications] Falha ao agendar lembrete para ${job.sub.name}:`,
         error,
       );
     }
@@ -172,7 +204,9 @@ export async function getScheduledNotificationsCount(): Promise<number> {
   }
 }
 
-export async function sendTestNotification(): Promise<boolean> {
+export async function sendTestNotification(
+  settings: AppSettings,
+): Promise<boolean> {
   if (Platform.OS === 'web') {
     return false;
   }
@@ -183,10 +217,17 @@ export async function sendTestNotification(): Promise<boolean> {
     return false;
   }
 
+  const daysText =
+    settings.reminderDaysBefore === 0
+      ? 'no próprio dia'
+      : settings.reminderDaysBefore === 1
+        ? '1 dia antes'
+        : `${settings.reminderDaysBefore} dias antes`;
+
   await Notifications.scheduleNotificationAsync({
     content: {
       title: 'Lembrete de teste — Mensalidades',
-      body: 'As notificações locais estão ativas! Receberás avisos 2 dias antes de cada débito.',
+      body: `Avisos ativos! Configurado para ${settings.reminderRepeatCount}x a começar ${daysText}.`,
       sound: true,
     },
     trigger: {

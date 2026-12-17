@@ -19,6 +19,22 @@ import { sendTestNotification } from '../services/notifications';
 import { CATEGORY_META, COLORS } from '../theme/colors';
 import { CATEGORIES, type SubscriptionCategory } from '../types/subscription';
 import { formatEuro, getMonthlyEquivalent } from '../utils/currency';
+import { describeReminderSchedulePT } from '../utils/dates';
+
+const REMINDER_DAYS_OPTIONS: { value: number; label: string }[] = [
+  { value: 0, label: 'No dia' },
+  { value: 1, label: '1 dia' },
+  { value: 2, label: '2 dias' },
+  { value: 3, label: '3 dias' },
+  { value: 5, label: '5 dias' },
+  { value: 7, label: '7 dias' },
+];
+
+const REMINDER_REPEAT_OPTIONS: { value: number; label: string }[] = [
+  { value: 1, label: '1 vez' },
+  { value: 2, label: '2 vezes' },
+  { value: 3, label: '3 vezes' },
+];
 
 const REMINDER_HOURS = [8, 9, 10, 12, 18, 20];
 
@@ -41,6 +57,20 @@ export const SettingsScreen: React.FC = () => {
   );
   const [exportedText, setExportedText] = useState('');
 
+  const reminderSummary = useMemo(
+    () =>
+      describeReminderSchedulePT(
+        settings.reminderDaysBefore,
+        settings.reminderRepeatCount,
+        settings.reminderHour,
+      ),
+    [
+      settings.reminderDaysBefore,
+      settings.reminderRepeatCount,
+      settings.reminderHour,
+    ],
+  );
+
   const categoryBreakdown = useMemo(() => {
     const map = new Map<SubscriptionCategory, number>();
     for (const cat of CATEGORIES) {
@@ -61,13 +91,9 @@ export const SettingsScreen: React.FC = () => {
     if (enabled && !ok) {
       Alert.alert(
         'Permissão necessária',
-        'Ativa as notificações para a aplicação Mensalidades nas Definições do iPhone para receberes lembretes 2 dias antes de cada pagamento.',
+        'Ativa as notificações para a aplicação Mensalidades nas Definições do iPhone para receberes os teus lembretes.',
       );
     }
-  };
-
-  const handleSelectHour = async (hour: number) => {
-    await updateSettings({ reminderHour: hour });
   };
 
   const handleTestNotification = async () => {
@@ -79,7 +105,7 @@ export const SettingsScreen: React.FC = () => {
       return;
     }
 
-    const ok = await sendTestNotification();
+    const ok = await sendTestNotification(settings);
     if (ok) {
       Alert.alert(
         'Notificação agendada',
@@ -98,7 +124,7 @@ export const SettingsScreen: React.FC = () => {
     Alert.alert(
       'Lembretes atualizados',
       count > 0
-        ? `Foram agendados ${count} lembretes (2 dias antes de cada débito).`
+        ? `Foram agendados ${count} ${count === 1 ? 'lembrete' : 'lembretes'} com a tua configuração atual.`
         : 'Não existem lembretes ativos para agendar neste momento.',
     );
   };
@@ -249,7 +275,7 @@ export const SettingsScreen: React.FC = () => {
                 />
               </View>
               <View style={styles.settingTextCol}>
-                <Text style={styles.settingTitle}>Avisos 2 dias antes</Text>
+                <Text style={styles.settingTitle}>Avisos de pagamento</Text>
                 <Text style={styles.settingSubtitle}>
                   {settings.notificationsEnabled
                     ? `${scheduledCount} ${scheduledCount === 1 ? 'lembrete agendado' : 'lembretes agendados'}`
@@ -268,24 +294,101 @@ export const SettingsScreen: React.FC = () => {
           {settings.notificationsEnabled && (
             <>
               <View style={styles.divider} />
-              <View style={styles.hourSection}>
-                <Text style={styles.hourLabel}>Hora preferida do aviso</Text>
-                <View style={styles.hourRow}>
+
+              {/* Antecedência */}
+              <View style={styles.optionBlock}>
+                <Text style={styles.optionLabel}>Antecedência do aviso</Text>
+                <View style={styles.chipsRow}>
+                  {REMINDER_DAYS_OPTIONS.map((opt) => {
+                    const selected = settings.reminderDaysBefore === opt.value;
+                    return (
+                      <Pressable
+                        key={opt.value}
+                        onPress={() => {
+                          void updateSettings({
+                            reminderDaysBefore: opt.value,
+                          });
+                        }}
+                        style={[
+                          styles.optionChip,
+                          selected && styles.optionChipSelected,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.optionChipText,
+                            selected && styles.optionChipTextSelected,
+                          ]}
+                        >
+                          {opt.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+
+              <View style={styles.divider} />
+
+              {/* Quantas vezes */}
+              <View style={styles.optionBlock}>
+                <Text style={styles.optionLabel}>
+                  Quantas vezes avisar por pagamento
+                </Text>
+                <View style={styles.chipsRow}>
+                  {REMINDER_REPEAT_OPTIONS.map((opt) => {
+                    const selected = settings.reminderRepeatCount === opt.value;
+                    return (
+                      <Pressable
+                        key={opt.value}
+                        onPress={() => {
+                          void updateSettings({
+                            reminderRepeatCount: opt.value,
+                          });
+                        }}
+                        style={[
+                          styles.optionChip,
+                          styles.repeatChip,
+                          selected && styles.optionChipSelected,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.optionChipText,
+                            selected && styles.optionChipTextSelected,
+                          ]}
+                        >
+                          {opt.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+
+              <View style={styles.divider} />
+
+              {/* Hora */}
+              <View style={styles.optionBlock}>
+                <Text style={styles.optionLabel}>Hora preferida</Text>
+                <View style={styles.chipsRow}>
                   {REMINDER_HOURS.map((hour) => {
                     const selected = settings.reminderHour === hour;
                     return (
                       <Pressable
                         key={hour}
-                        onPress={() => handleSelectHour(hour)}
+                        onPress={() => {
+                          void updateSettings({ reminderHour: hour });
+                        }}
                         style={[
-                          styles.hourChip,
-                          selected && styles.hourChipSelected,
+                          styles.optionChip,
+                          selected && styles.optionChipSelected,
                         ]}
                       >
                         <Text
                           style={[
-                            styles.hourChipText,
-                            selected && styles.hourChipTextSelected,
+                            styles.optionChipText,
+                            selected && styles.optionChipTextSelected,
                           ]}
                         >
                           {String(hour).padStart(2, '0')}:00
@@ -294,6 +397,16 @@ export const SettingsScreen: React.FC = () => {
                     );
                   })}
                 </View>
+              </View>
+
+              {/* Resumo legível */}
+              <View style={styles.summaryPill}>
+                <Ionicons
+                  name="information-circle-outline"
+                  size={15}
+                  color={COLORS.info}
+                />
+                <Text style={styles.summaryPillText}>{reminderSummary}</Text>
               </View>
 
               <View style={styles.divider} />
@@ -325,7 +438,7 @@ export const SettingsScreen: React.FC = () => {
                     size={15}
                     color={COLORS.textSecondary}
                   />
-                  <Text style={styles.smallActionText}>Reagendar todos</Text>
+                  <Text style={styles.smallActionText}>Reagendar</Text>
                 </Pressable>
               </View>
             </>
@@ -547,7 +660,7 @@ export const SettingsScreen: React.FC = () => {
             color={COLORS.textMuted}
           />
           <Text style={styles.footerText}>
-            Mensalidades v1.0.0 · Dados guardados 100% localmente no dispositivo
+            Mensalidades v1.1.0 · Dados guardados 100% localmente no dispositivo
           </Text>
         </View>
       </ScrollView>
@@ -581,9 +694,9 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     color: COLORS.textPrimary,
-    fontSize: 26,
+    fontSize: 27,
     fontWeight: '800',
-    letterSpacing: -0.5,
+    letterSpacing: -0.6,
   },
   headerSubtitle: {
     color: COLORS.textSecondary,
@@ -605,7 +718,7 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: COLORS.surface,
-    borderRadius: 18,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: COLORS.border,
     overflow: 'hidden',
@@ -657,39 +770,61 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.borderSubtle,
     marginHorizontal: 15,
   },
-  hourSection: {
+  optionBlock: {
     padding: 15,
     gap: 10,
   },
-  hourLabel: {
+  optionLabel: {
     color: COLORS.textSecondary,
     fontSize: 12,
     fontWeight: '600',
   },
-  hourRow: {
+  chipsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
   },
-  hourChip: {
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-    borderRadius: 10,
+  optionChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 11,
     backgroundColor: COLORS.surfaceElevated,
     borderWidth: 1,
     borderColor: COLORS.border,
   },
-  hourChipSelected: {
+  repeatChip: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  optionChipSelected: {
     backgroundColor: COLORS.primarySoft,
     borderColor: COLORS.primary,
   },
-  hourChipText: {
+  optionChipText: {
     color: COLORS.textSecondary,
     fontSize: 12,
     fontWeight: '700',
   },
-  hourChipTextSelected: {
+  optionChipTextSelected: {
     color: COLORS.textPrimary,
+  },
+  summaryPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    marginHorizontal: 15,
+    marginBottom: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 11,
+    backgroundColor: COLORS.infoSoft,
+  },
+  summaryPillText: {
+    flex: 1,
+    color: '#BAE6FD',
+    fontSize: 12,
+    lineHeight: 17,
+    fontWeight: '500',
   },
   inlineBtns: {
     flexDirection: 'row',

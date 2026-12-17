@@ -179,6 +179,20 @@ export function parseBackupJson(rawJson: string): ParsedBackupResult {
     ) {
       parsedSettings.reminderHour = Math.floor(s.reminderHour);
     }
+    if (
+      typeof s.reminderDaysBefore === 'number' &&
+      s.reminderDaysBefore >= 0 &&
+      s.reminderDaysBefore <= 14
+    ) {
+      parsedSettings.reminderDaysBefore = Math.floor(s.reminderDaysBefore);
+    }
+    if (
+      typeof s.reminderRepeatCount === 'number' &&
+      s.reminderRepeatCount >= 1 &&
+      s.reminderRepeatCount <= 3
+    ) {
+      parsedSettings.reminderRepeatCount = Math.floor(s.reminderRepeatCount);
+    }
   }
 
   return {
