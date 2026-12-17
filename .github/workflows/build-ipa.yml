@@ -1,0 +1,98 @@
+name: Build Unsigned iOS IPA (Sideloadly)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  build-unsigned-ipa:
+    name: Compilar .ipa não assinado (iOS)
+    runs-on: macos-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Instalar dependências (npm ci)
+        run: npm ci
+
+      - name: Verificar tipos TypeScript e testes unitários
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Gerar projeto nativo iOS (Expo Prebuild)
+        env:
+          CI: '1'
+        run: npx expo prebuild --platform ios --clean --no-install
+
+      - name: Configurar NODE_BINARY para o Xcode
+        run: |
+          echo "export NODE_BINARY=$(which node)" > ios/.xcode.env.local
+          cat ios/.xcode.env.local
+
+      - name: Instalar CocoaPods
+        working-directory: ios
+        run: pod install
+
+      - name: Compilar .app Release sem assinatura (iphoneos)
+        run: |
+          set -eo pipefail
+          WORKSPACE=$(find ios -maxdepth 1 -name "*.xcworkspace" | head -n 1)
+          if [ -z "$WORKSPACE" ]; then
+            echo "Erro: nenhum ficheiro .xcworkspace encontrado em ios/"
+            exit 1
+          fi
+          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+          echo "A compilar workspace=$WORKSPACE scheme=$SCHEME"
+
+          xcodebuild \
+            -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath ios/build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            clean build
+
+      - name: Empacotar ficheiro .ipa não assinado
+        run: |
+          set -euo pipefail
+          APP_PATH=$(find ios/build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "Erro: nenhum bundle .app gerado em ios/build/Build/Products/Release-iphoneos"
+            exit 1
+          fi
+          echo "Bundle encontrado: $APP_PATH"
+
+          if [ ! -f "$APP_PATH/main.jsbundle" ]; then
+            echo "Aviso: main.jsbundle não encontrado dentro de $APP_PATH"
+          fi
+
+          mkdir -p build-output/Payload
+          ditto "$APP_PATH" "build-output/Payload/$(basename "$APP_PATH")"
+          (cd build-output && zip -r -y Mensalidades-unsigned.ipa Payload)
+          ls -lh build-output/Mensalidades-unsigned.ipa
+
+      - name: Publicar artefacto .ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mensalidades-unsigned-ipa
+          path: build-output/Mensalidades-unsigned.ipa
+          retention-days: 30
+          if-no-files-found: error
