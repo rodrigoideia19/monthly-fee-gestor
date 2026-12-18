@@ -11,13 +11,13 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSubscriptions } from '../context/SubscriptionsContext';
 import {
   PRESET_GROUPS,
   type PresetGroup,
   SUBSCRIPTION_PRESETS,
   type SubscriptionPreset,
 } from '../data/presets';
-import { COLORS } from '../theme/colors';
 import { formatEuro } from '../utils/currency';
 import { ServiceAvatar } from './ServiceAvatar';
 
@@ -36,25 +36,24 @@ export const PresetPickerModal: React.FC<PresetPickerModalProps> = ({
   onSelectPreset,
   onSelectCustom,
 }) => {
+  const { colors, t } = useSubscriptions();
   const [query, setQuery] = useState('');
-  const [activeGroup, setActiveGroup] = useState<PresetGroup | 'Todos'>(
-    'Todos',
-  );
+  const [activeGroup, setActiveGroup] = useState<PresetGroup | 'ALL'>('ALL');
 
   const filteredPresets = useMemo(() => {
     const q = query.trim().toLowerCase();
     return SUBSCRIPTION_PRESETS.filter((item) => {
-      if (activeGroup !== 'Todos' && item.group !== activeGroup) {
+      if (activeGroup !== 'ALL' && item.group !== activeGroup) {
         return false;
       }
       if (!q) {
         return true;
       }
       const haystack =
-        `${item.name} ${item.group} ${item.category} ${item.keywords ?? ''}`.toLowerCase();
+        `${item.name} ${item.group} ${t.presetGroups[item.group]} ${item.category} ${t.categories[item.category]} ${item.keywords ?? ''}`.toLowerCase();
       return haystack.includes(q);
     });
-  }, [query, activeGroup]);
+  }, [query, activeGroup, t]);
 
   return (
     <Modal
@@ -63,23 +62,42 @@ export const PresetPickerModal: React.FC<PresetPickerModalProps> = ({
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <View style={styles.header}>
-          <Text style={styles.title}>Escolher serviço</Text>
-          <Pressable onPress={onClose} hitSlop={8} style={styles.closeBtn}>
-            <Ionicons name="close" size={21} color={COLORS.textSecondary} />
+      <SafeAreaView
+        style={[styles.safeArea, { backgroundColor: colors.background }]}
+        edges={['top', 'bottom']}
+      >
+        <View
+          style={[styles.header, { borderBottomColor: colors.borderSubtle }]}
+        >
+          <Text style={[styles.title, { color: colors.textPrimary }]}>
+            {t.chooseServiceTitle}
+          </Text>
+          <Pressable
+            onPress={onClose}
+            hitSlop={8}
+            style={[
+              styles.closeBtn,
+              { backgroundColor: colors.surfaceElevated },
+            ]}
+          >
+            <Ionicons name="close" size={21} color={colors.textSecondary} />
           </Pressable>
         </View>
 
         {/* Barra de pesquisa */}
-        <View style={styles.searchWrap}>
-          <Ionicons name="search-outline" size={18} color={COLORS.textMuted} />
+        <View
+          style={[
+            styles.searchWrap,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <Ionicons name="search-outline" size={18} color={colors.textMuted} />
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Pesquisar (ex: Spotify, Solinca, Google AI, DIGI...)"
-            placeholderTextColor={COLORS.textMuted}
-            style={styles.searchInput}
+            placeholder={t.searchPlaceholder}
+            placeholderTextColor={colors.textMuted}
+            style={[styles.searchInput, { color: colors.textPrimary }]}
             autoCorrect={false}
             clearButtonMode="while-editing"
           />
@@ -88,7 +106,7 @@ export const PresetPickerModal: React.FC<PresetPickerModalProps> = ({
               <Ionicons
                 name="close-circle"
                 size={17}
-                color={COLORS.textMuted}
+                color={colors.textMuted}
               />
             </Pressable>
           )}
@@ -101,24 +119,30 @@ export const PresetPickerModal: React.FC<PresetPickerModalProps> = ({
           contentContainerStyle={styles.groupsContent}
           style={styles.groupsScroll}
         >
-          {(['Todos', ...PRESET_GROUPS] as const).map((group) => {
+          {(['ALL', ...PRESET_GROUPS] as const).map((group) => {
             const selected = activeGroup === group;
+            const label =
+              group === 'ALL' ? t.allGroups : t.presetGroups[group];
             return (
               <Pressable
                 key={group}
                 onPress={() => setActiveGroup(group)}
                 style={[
                   styles.groupChip,
-                  selected && styles.groupChipSelected,
+                  {
+                    backgroundColor: selected ? colors.primary : colors.surface,
+                    borderColor: selected ? colors.primary : colors.border,
+                  },
                 ]}
               >
                 <Text
                   style={[
                     styles.groupChipText,
-                    selected && styles.groupChipTextSelected,
+                    { color: selected ? '#FFFFFF' : colors.textSecondary },
+                    selected && { fontWeight: '700' },
                   ]}
                 >
-                  {group}
+                  {label}
                 </Text>
               </Pressable>
             );
@@ -138,28 +162,44 @@ export const PresetPickerModal: React.FC<PresetPickerModalProps> = ({
               }}
               style={({ pressed }) => [
                 styles.customBanner,
+                {
+                  backgroundColor: colors.primarySoft,
+                  borderColor: colors.primaryBorder,
+                },
                 pressed && { opacity: 0.85 },
               ]}
             >
-              <View style={styles.customIconWrap}>
+              <View
+                style={[
+                  styles.customIconWrap,
+                  { backgroundColor: colors.surface },
+                ]}
+              >
                 <Ionicons
                   name="image-outline"
                   size={20}
-                  color={COLORS.primary}
+                  color={colors.primary}
                 />
               </View>
               <View style={styles.customTextCol}>
-                <Text style={styles.customTitle}>
-                  Subscrição personalizada
+                <Text
+                  style={[styles.customTitle, { color: colors.textPrimary }]}
+                >
+                  {t.customSubscriptionBannerTitle}
                 </Text>
-                <Text style={styles.customSubtitle}>
-                  Escreve o nome que quiseres e adiciona a tua própria foto
+                <Text
+                  style={[
+                    styles.customSubtitle,
+                    { color: colors.textSecondary },
+                  ]}
+                >
+                  {t.customSubscriptionBannerSub}
                 </Text>
               </View>
               <Ionicons
                 name="chevron-forward"
                 size={18}
-                color={COLORS.textMuted}
+                color={colors.textMuted}
               />
             </Pressable>
           }
@@ -173,29 +213,42 @@ export const PresetPickerModal: React.FC<PresetPickerModalProps> = ({
                 }}
                 style={({ pressed }) => [
                   styles.row,
-                  isSelected && styles.rowSelected,
-                  pressed && styles.rowPressed,
+                  {
+                    backgroundColor: pressed
+                      ? colors.surfacePressed
+                      : isSelected
+                        ? colors.primarySoft
+                        : colors.surface,
+                    borderColor: isSelected ? colors.primary : colors.border,
+                  },
                 ]}
               >
                 <ServiceAvatar
                   category={item.category}
                   presetId={item.id}
                   size={42}
+                  colors={colors}
                 />
 
                 <View style={styles.rowInfo}>
-                  <Text style={styles.rowName}>{item.name}</Text>
-                  <Text style={styles.rowMeta}>
-                    {item.group} · {item.category}
+                  <Text style={[styles.rowName, { color: colors.textPrimary }]}>
+                    {item.name}
+                  </Text>
+                  <Text
+                    style={[styles.rowMeta, { color: colors.textSecondary }]}
+                  >
+                    {t.presetGroups[item.group]} · {t.categories[item.category]}
                   </Text>
                 </View>
 
                 <View style={styles.rowRight}>
-                  <Text style={styles.rowPrice}>
+                  <Text
+                    style={[styles.rowPrice, { color: colors.textPrimary }]}
+                  >
                     {formatEuro(item.defaultAmount)}
                   </Text>
-                  <Text style={styles.rowCycle}>
-                    {item.defaultCycle === 'annual' ? '/ano' : '/mês'}
+                  <Text style={[styles.rowCycle, { color: colors.textMuted }]}>
+                    {item.defaultCycle === 'annual' ? t.perYear : t.perMonth}
                   </Text>
                 </View>
               </Pressable>
@@ -203,12 +256,11 @@ export const PresetPickerModal: React.FC<PresetPickerModalProps> = ({
           }}
           ListEmptyComponent={
             <View style={styles.emptyWrap}>
-              <Text style={styles.emptyTitle}>
-                Nenhum serviço encontrado para &quot;{query}&quot;
+              <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+                {t.noServiceFound(query)}
               </Text>
-              <Text style={styles.emptySub}>
-                Usa a opção &quot;Subscrição personalizada&quot; acima para criar
-                qualquer serviço com foto própria.
+              <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
+                {t.noServiceFoundSub}
               </Text>
             </View>
           }
@@ -221,7 +273,6 @@ export const PresetPickerModal: React.FC<PresetPickerModalProps> = ({
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.background,
   },
   header: {
     flexDirection: 'row',
@@ -230,10 +281,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 15,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.borderSubtle,
   },
   title: {
-    color: COLORS.textPrimary,
     fontSize: 18,
     fontWeight: '700',
   },
@@ -241,7 +290,6 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: COLORS.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -254,13 +302,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 13,
     paddingVertical: 10,
     borderRadius: 13,
-    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
   },
   searchInput: {
     flex: 1,
-    color: COLORS.textPrimary,
     fontSize: 14,
   },
   groupsScroll: {
@@ -276,22 +321,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 999,
-    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  groupChipSelected: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
   },
   groupChipText: {
-    color: COLORS.textSecondary,
     fontSize: 12,
     fontWeight: '600',
-  },
-  groupChipTextSelected: {
-    color: '#FFFFFF',
-    fontWeight: '700',
   },
   listContent: {
     paddingHorizontal: 16,
@@ -305,16 +339,13 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 14,
     borderRadius: 16,
-    backgroundColor: COLORS.primarySoft,
     borderWidth: 1,
-    borderColor: COLORS.primaryBorder,
     marginBottom: 8,
   },
   customIconWrap: {
     width: 42,
     height: 42,
     borderRadius: 13,
-    backgroundColor: COLORS.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -323,12 +354,10 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   customTitle: {
-    color: COLORS.textPrimary,
     fontSize: 15,
     fontWeight: '700',
   },
   customSubtitle: {
-    color: COLORS.textSecondary,
     fontSize: 12,
   },
   row: {
@@ -337,40 +366,27 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 12,
     borderRadius: 15,
-    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  rowSelected: {
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.primarySoft,
-  },
-  rowPressed: {
-    backgroundColor: COLORS.surfacePressed,
   },
   rowInfo: {
     flex: 1,
     gap: 2,
   },
   rowName: {
-    color: COLORS.textPrimary,
     fontSize: 15,
     fontWeight: '700',
   },
   rowMeta: {
-    color: COLORS.textSecondary,
     fontSize: 12,
   },
   rowRight: {
     alignItems: 'flex-end',
   },
   rowPrice: {
-    color: COLORS.textPrimary,
     fontSize: 14,
     fontWeight: '700',
   },
   rowCycle: {
-    color: COLORS.textMuted,
     fontSize: 11,
   },
   emptyWrap: {
@@ -379,13 +395,11 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   emptyTitle: {
-    color: COLORS.textPrimary,
     fontSize: 14,
     fontWeight: '700',
     textAlign: 'center',
   },
   emptySub: {
-    color: COLORS.textSecondary,
     fontSize: 12,
     textAlign: 'center',
     paddingHorizontal: 16,

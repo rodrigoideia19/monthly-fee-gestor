@@ -1,5 +1,8 @@
 export type BillingCycle = 'monthly' | 'annual';
 
+export type AppLanguage = 'pt' | 'en';
+export type ThemeMode = 'dark' | 'light';
+
 export type SubscriptionCategory =
   | 'Subscrições Digitais'
   | 'Telecomunicações'
@@ -49,6 +52,10 @@ export interface AppSettings {
   reminderDaysBefore: number;
   /** Quantas notificações enviar por cada ciclo de pagamento (1 a 3) */
   reminderRepeatCount: number;
+  /** Idioma da aplicação: Português (PT) ou Inglês (EN) */
+  language: AppLanguage;
+  /** Tema visual: Modo noite ('dark') ou Modo dia ('light') */
+  themeMode: ThemeMode;
 }
 
 export interface BackupPayload {
@@ -108,4 +115,34 @@ export const MONTH_SHORT_PT: string[] = [
   'out',
   'nov',
   'dez',
+];
+
+export const MONTH_NAMES_EN: string[] = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+export const MONTH_SHORT_EN: string[] = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
 ];

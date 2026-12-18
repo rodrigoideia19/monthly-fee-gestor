@@ -1,5 +1,11 @@
-import type { BillingCycle, Subscription } from '../types/subscription';
-import { MONTH_SHORT_PT } from '../types/subscription';
+import type {
+  AppLanguage,
+  BillingCycle,
+  Subscription,
+} from '../types/subscription';
+import { MONTH_SHORT_EN, MONTH_SHORT_PT } from '../types/subscription';
+
+export type DueUrgency = 'none' | 'warning' | 'urgent';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -138,7 +144,7 @@ export function getDaysUntilNextPayment(
 }
 
 /**
- * Devolve verdadeiro se o pagamento vence nos próximos 3 dias (hoje, 1, 2 ou 3 dias)
+ * Devolve verdadeiro se o pagamento vence nos próximos `days` dias (por defeito 7)
  * e ainda não foi pago no período atual.
  */
 export function isDueWithinDays(
@@ -146,7 +152,7 @@ export function isDueWithinDays(
     Subscription,
     'billingCycle' | 'billingDay' | 'billingMonth' | 'paidPeriods'
   >,
-  days: number = 3,
+  days: number = 7,
   referenceDate: Date = new Date(),
 ): boolean {
   if (isPaidForCurrentPeriod(subscription, referenceDate)) {
@@ -154,6 +160,32 @@ export function isDueWithinDays(
   }
   const diff = getDaysUntilNextPayment(subscription, referenceDate);
   return diff >= 0 && diff <= days;
+}
+
+/**
+ * Classifica a urgência visual do pagamento:
+ * - 'urgent' (vermelho): faltam 3 dias ou menos
+ * - 'warning' (amarelo): faltam entre 4 e 7 dias
+ * - 'none': mais de 7 dias ou já pago no período atual
+ */
+export function getDueUrgency(
+  subscription: Pick<
+    Subscription,
+    'billingCycle' | 'billingDay' | 'billingMonth' | 'paidPeriods'
+  >,
+  referenceDate: Date = new Date(),
+): DueUrgency {
+  if (isPaidForCurrentPeriod(subscription, referenceDate)) {
+    return 'none';
+  }
+  const diff = getDaysUntilNextPayment(subscription, referenceDate);
+  if (diff >= 0 && diff <= 3) {
+    return 'urgent';
+  }
+  if (diff > 3 && diff <= 7) {
+    return 'warning';
+  }
+  return 'none';
 }
 
 export interface ScheduledReminderSlot {
@@ -325,14 +357,42 @@ export function getNextReminderDate(
 }
 
 /**
- * Descrição legível em PT-PT da regra de lembretes configurada.
+ * Descrição legível da regra de lembretes configurada (PT-PT ou EN).
  */
-export function describeReminderSchedulePT(
+export function describeReminderSchedule(
   daysBefore: number,
   repeatCount: number,
   reminderHour: number,
+  language: AppLanguage = 'pt',
 ): string {
   const hourStr = `${String(reminderHour).padStart(2, '0')}:00`;
+
+  if (language === 'en') {
+    const dayLabel = (d: number): string => {
+      if (d <= 0) return 'on the due day';
+      if (d === 1) return '1 day before';
+      return `${d} days before`;
+    };
+
+    if (repeatCount <= 1) {
+      return `1 reminder ${dayLabel(daysBefore)} at ${hourStr}.`;
+    }
+    if (repeatCount === 2) {
+      if (daysBefore >= 1) {
+        return `2 reminders: ${dayLabel(daysBefore)} and on the due day at ${hourStr}.`;
+      }
+      return '2 reminders on the due day (4 hours apart).';
+    }
+    if (daysBefore >= 2) {
+      const mid = Math.floor(daysBefore / 2);
+      return `3 reminders: ${dayLabel(daysBefore)}, ${dayLabel(mid)}, and on the due day at ${hourStr}.`;
+    }
+    if (daysBefore === 1) {
+      return `3 reminders: 1 day before at ${hourStr} and 2 reminders on the due day.`;
+    }
+    return '3 reminders spread across the due day.';
+  }
+
   const dayLabel = (d: number): string => {
     if (d <= 0) return 'no próprio dia';
     if (d === 1) return '1 dia antes';
@@ -346,7 +406,7 @@ export function describeReminderSchedulePT(
     if (daysBefore >= 1) {
       return `2 avisos: ${dayLabel(daysBefore)} e no próprio dia, às ${hourStr}.`;
     }
-    return `2 avisos no próprio dia do pagamento (com 4h de intervalo).`;
+    return '2 avisos no próprio dia do pagamento (com 4h de intervalo).';
   }
   if (daysBefore >= 2) {
     const mid = Math.floor(daysBefore / 2);
@@ -355,7 +415,15 @@ export function describeReminderSchedulePT(
   if (daysBefore === 1) {
     return `3 avisos: 1 dia antes às ${hourStr} e 2 avisos no próprio dia.`;
   }
-  return `3 avisos distribuídos ao longo do próprio dia do pagamento.`;
+  return '3 avisos distribuídos ao longo do próprio dia do pagamento.';
+}
+
+export function describeReminderSchedulePT(
+  daysBefore: number,
+  repeatCount: number,
+  reminderHour: number,
+): string {
+  return describeReminderSchedule(daysBefore, repeatCount, reminderHour, 'pt');
 }
 
 /**
@@ -391,29 +459,46 @@ export function isBillingDayClamped(
 }
 
 /**
- * Formata uma data curta em PT-PT: ex. "19 dez" ou "19 dez 2027".
+ * Formata uma data curta (PT-PT ou EN): ex. "19 dez" / "19 Dec".
  */
-export function formatShortDatePT(
+export function formatShortDate(
   date: Date,
+  language: AppLanguage = 'pt',
   referenceDate: Date = new Date(),
 ): string {
   const day = date.getDate();
-  const month = MONTH_SHORT_PT[date.getMonth()];
+  const months = language === 'en' ? MONTH_SHORT_EN : MONTH_SHORT_PT;
+  const month = months[date.getMonth()];
   if (date.getFullYear() !== referenceDate.getFullYear()) {
     return `${day} ${month} ${date.getFullYear()}`;
   }
   return `${day} ${month}`;
 }
 
+export function formatShortDatePT(
+  date: Date,
+  referenceDate: Date = new Date(),
+): string {
+  return formatShortDate(date, 'pt', referenceDate);
+}
+
 /**
- * Texto amigável para contagem decrescente em PT-PT.
+ * Texto amigável para contagem decrescente (PT-PT ou EN).
  */
-export function formatCountdownPT(days: number): string {
-  if (days <= 0) {
-    return 'Vence hoje';
+export function formatCountdown(
+  days: number,
+  language: AppLanguage = 'pt',
+): string {
+  if (language === 'en') {
+    if (days <= 0) return 'Due today';
+    if (days === 1) return 'Due tomorrow';
+    return `Due in ${days} days`;
   }
-  if (days === 1) {
-    return 'Vence amanhã';
-  }
+  if (days <= 0) return 'Vence hoje';
+  if (days === 1) return 'Vence amanhã';
   return `Vence em ${days} dias`;
+}
+
+export function formatCountdownPT(days: number): string {
+  return formatCountdown(days, 'pt');
 }

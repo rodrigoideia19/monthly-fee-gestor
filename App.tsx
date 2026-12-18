@@ -10,16 +10,21 @@ import {
 import { DashboardScreen } from './src/screens/DashboardScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { SubscriptionFormModal } from './src/screens/SubscriptionFormModal';
-import { COLORS } from './src/theme/colors';
 import type { Subscription, SubscriptionInput } from './src/types/subscription';
 
-type ActiveTab = 'dashboard' | 'settings';
+type ActiveTab = 'home' | 'settings';
 
 const MainShell: React.FC = () => {
-  const { addSubscription, updateSubscription, deleteSubscription } =
-    useSubscriptions();
+  const {
+    colors,
+    isDark,
+    t,
+    addSubscription,
+    updateSubscription,
+    deleteSubscription,
+  } = useSubscriptions();
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
+  const [activeTab, setActiveTab] = useState<ActiveTab>('home');
   const [formVisible, setFormVisible] = useState(false);
   const [editingSubscription, setEditingSubscription] =
     useState<Subscription | null>(null);
@@ -47,40 +52,53 @@ const MainShell: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={styles.root} edges={['top']}>
-      <StatusBar style="light" />
+    <SafeAreaView
+      style={[styles.root, { backgroundColor: colors.background }]}
+      edges={['top']}
+    >
+      <StatusBar style={isDark ? 'light' : 'dark'} />
 
       <View style={styles.content}>
-        {activeTab === 'dashboard' ? (
+        {activeTab === 'home' ? (
           <DashboardScreen onAddNew={openAddForm} onEdit={openEditForm} />
         ) : (
           <SettingsScreen />
         )}
       </View>
 
-      {/* Barra de navegação inferior */}
-      <SafeAreaView edges={['bottom']} style={styles.tabBarSafe}>
+      {/* Barra de navegação inferior: Início | + | Definições */}
+      <SafeAreaView
+        edges={['bottom']}
+        style={[
+          styles.tabBarSafe,
+          {
+            backgroundColor: colors.surface,
+            borderTopColor: colors.borderSubtle,
+          },
+        ]}
+      >
         <View style={styles.tabBar}>
           <Pressable
-            onPress={() => setActiveTab('dashboard')}
+            onPress={() => setActiveTab('home')}
             style={styles.tabItem}
             accessibilityRole="tab"
-            accessibilityState={{ selected: activeTab === 'dashboard' }}
+            accessibilityState={{ selected: activeTab === 'home' }}
           >
             <Ionicons
-              name={activeTab === 'dashboard' ? 'grid' : 'grid-outline'}
+              name={activeTab === 'home' ? 'home' : 'home-outline'}
               size={22}
-              color={
-                activeTab === 'dashboard' ? COLORS.primary : COLORS.textMuted
-              }
+              color={activeTab === 'home' ? colors.primary : colors.textMuted}
             />
             <Text
               style={[
                 styles.tabLabel,
-                activeTab === 'dashboard' && styles.tabLabelActive,
+                {
+                  color:
+                    activeTab === 'home' ? colors.primary : colors.textMuted,
+                },
               ]}
             >
-              Resumo
+              {t.tabHome}
             </Text>
           </Pressable>
 
@@ -88,10 +106,14 @@ const MainShell: React.FC = () => {
             onPress={openAddForm}
             style={({ pressed }) => [
               styles.centerAddBtn,
+              {
+                backgroundColor: colors.primary,
+                shadowColor: colors.primary,
+              },
               pressed && { opacity: 0.85, transform: [{ scale: 0.96 }] },
             ]}
             accessibilityRole="button"
-            accessibilityLabel="Adicionar nova mensalidade"
+            accessibilityLabel={t.newSubscription}
           >
             <Ionicons name="add" size={26} color="#FFFFFF" />
           </Pressable>
@@ -103,21 +125,24 @@ const MainShell: React.FC = () => {
             accessibilityState={{ selected: activeTab === 'settings' }}
           >
             <Ionicons
-              name={
-                activeTab === 'settings' ? 'settings' : 'settings-outline'
-              }
+              name={activeTab === 'settings' ? 'settings' : 'settings-outline'}
               size={22}
               color={
-                activeTab === 'settings' ? COLORS.primary : COLORS.textMuted
+                activeTab === 'settings' ? colors.primary : colors.textMuted
               }
             />
             <Text
               style={[
                 styles.tabLabel,
-                activeTab === 'settings' && styles.tabLabelActive,
+                {
+                  color:
+                    activeTab === 'settings'
+                      ? colors.primary
+                      : colors.textMuted,
+                },
               ]}
             >
-              Definições
+              {t.tabSettings}
             </Text>
           </Pressable>
         </View>
@@ -147,15 +172,12 @@ export default function App() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: COLORS.background,
   },
   content: {
     flex: 1,
   },
   tabBarSafe: {
-    backgroundColor: COLORS.surface,
     borderTopWidth: 1,
-    borderTopColor: COLORS.borderSubtle,
   },
   tabBar: {
     flexDirection: 'row',
@@ -173,23 +195,17 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   tabLabel: {
-    color: COLORS.textMuted,
     fontSize: 11,
     fontWeight: '600',
-  },
-  tabLabelActive: {
-    color: COLORS.primary,
   },
   centerAddBtn: {
     width: 48,
     height: 48,
     borderRadius: 16,
-    backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
+    shadowOpacity: 0.32,
     shadowRadius: 8,
     elevation: 6,
   },

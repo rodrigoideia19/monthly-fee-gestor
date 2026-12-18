@@ -6,6 +6,7 @@ import React, {
   useMemo,
   useState,
 } from 'react';
+import { getTranslations, type Translations } from '../i18n/translations';
 import {
   configureNotificationHandler,
   requestNotificationPermissions,
@@ -20,6 +21,7 @@ import {
   saveSettings,
   saveSubscriptions,
 } from '../services/storage';
+import { getThemeColors, type ThemeColors } from '../theme/colors';
 import type {
   AppSettings,
   Subscription,
@@ -36,9 +38,13 @@ import {
 interface SubscriptionsContextValue {
   subscriptions: Subscription[];
   sortedSubscriptions: Subscription[];
+  /** Subscrições não pagas que vencem nos próximos 7 dias */
   dueSoonSubscriptions: Subscription[];
   totals: SubscriptionTotals;
   settings: AppSettings;
+  colors: ThemeColors;
+  isDark: boolean;
+  t: Translations;
   scheduledCount: number;
   isLoading: boolean;
   addSubscription: (input: SubscriptionInput) => Promise<void>;
@@ -97,15 +103,21 @@ export const SubscriptionsProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   const persistAndSync = useCallback(
-    async (nextSubs: Subscription[], nextSettings: AppSettings) => {
+    async (
+      nextSubs: Subscription[],
+      nextSettings: AppSettings,
+      syncNotifications: boolean = true,
+    ) => {
       setSubscriptions(nextSubs);
       setSettings(nextSettings);
       await Promise.all([
         saveSubscriptions(nextSubs),
         saveSettings(nextSettings),
       ]);
-      const count = await syncPaymentNotifications(nextSubs, nextSettings);
-      setScheduledCount(count);
+      if (syncNotifications) {
+        const count = await syncPaymentNotifications(nextSubs, nextSettings);
+        setScheduledCount(count);
+      }
     },
     [],
   );
@@ -121,7 +133,7 @@ export const SubscriptionsProvider: React.FC<{ children: React.ReactNode }> = ({
         updatedAt: nowIso,
       };
       const nextSubs = [...subscriptions, created];
-      await persistAndSync(nextSubs, settings);
+      await persistAndSync(nextSubs, settings, true);
     },
     [subscriptions, settings, persistAndSync],
   );
@@ -138,7 +150,7 @@ export const SubscriptionsProvider: React.FC<{ children: React.ReactNode }> = ({
             }
           : sub,
       );
-      await persistAndSync(nextSubs, settings);
+      await persistAndSync(nextSubs, settings, true);
     },
     [subscriptions, settings, persistAndSync],
   );
@@ -146,7 +158,7 @@ export const SubscriptionsProvider: React.FC<{ children: React.ReactNode }> = ({
   const deleteSubscription = useCallback(
     async (id: string) => {
       const nextSubs = subscriptions.filter((sub) => sub.id !== id);
-      await persistAndSync(nextSubs, settings);
+      await persistAndSync(nextSubs, settings, true);
     },
     [subscriptions, settings, persistAndSync],
   );
@@ -171,7 +183,7 @@ export const SubscriptionsProvider: React.FC<{ children: React.ReactNode }> = ({
           updatedAt: nowIso,
         };
       });
-      await persistAndSync(nextSubs, settings);
+      await persistAndSync(nextSubs, settings, true);
     },
     [subscriptions, settings, persistAndSync],
   );
@@ -183,6 +195,9 @@ export const SubscriptionsProvider: React.FC<{ children: React.ReactNode }> = ({
         ...partial,
       };
 
+      const onlyThemeChanged =
+        Object.keys(partial).length === 1 && partial.themeMode !== undefined;
+
       if (partial.notificationsEnabled === true) {
         const granted = await requestNotificationPermissions();
         if (!granted) {
@@ -190,12 +205,12 @@ export const SubscriptionsProvider: React.FC<{ children: React.ReactNode }> = ({
             ...nextSettings,
             notificationsEnabled: false,
           };
-          await persistAndSync(subscriptions, fallback);
+          await persistAndSync(subscriptions, fallback, true);
           return false;
         }
       }
 
-      await persistAndSync(subscriptions, nextSettings);
+      await persistAndSync(subscriptions, nextSettings, !onlyThemeChanged);
       return true;
     },
     [settings, subscriptions, persistAndSync],
@@ -218,7 +233,7 @@ export const SubscriptionsProvider: React.FC<{ children: React.ReactNode }> = ({
         ...settings,
         ...(parsed.settings ?? {}),
       };
-      await persistAndSync(parsed.subscriptions, nextSettings);
+      await persistAndSync(parsed.subscriptions, nextSettings, true);
       return parsed.subscriptions.length;
     },
     [settings, persistAndSync],
@@ -226,11 +241,11 @@ export const SubscriptionsProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const loadSampleData = useCallback(async () => {
     const samples = createSampleSubscriptions();
-    await persistAndSync(samples, settings);
+    await persistAndSync(samples, settings, true);
   }, [settings, persistAndSync]);
 
   const clearAllData = useCallback(async () => {
-    await persistAndSync([], settings);
+    await persistAndSync([], settings, true);
   }, [settings, persistAndSync]);
 
   const sortedSubscriptions = useMemo(
@@ -239,7 +254,7 @@ export const SubscriptionsProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const dueSoonSubscriptions = useMemo(
-    () => sortedSubscriptions.filter((sub) => isDueWithinDays(sub, 3)),
+    () => sortedSubscriptions.filter((sub) => isDueWithinDays(sub, 7)),
     [sortedSubscriptions],
   );
 
@@ -248,6 +263,13 @@ export const SubscriptionsProvider: React.FC<{ children: React.ReactNode }> = ({
     [subscriptions],
   );
 
+  const colors = useMemo(
+    () => getThemeColors(settings.themeMode),
+    [settings.themeMode],
+  );
+  const isDark = settings.themeMode === 'dark';
+  const t = useMemo(() => getTranslations(settings.language), [settings.language]);
+
   const value = useMemo<SubscriptionsContextValue>(
     () => ({
       subscriptions,
@@ -255,6 +277,9 @@ export const SubscriptionsProvider: React.FC<{ children: React.ReactNode }> = ({
       dueSoonSubscriptions,
       totals,
       settings,
+      colors,
+      isDark,
+      t,
       scheduledCount,
       isLoading,
       addSubscription,
@@ -274,6 +299,9 @@ export const SubscriptionsProvider: React.FC<{ children: React.ReactNode }> = ({
       dueSoonSubscriptions,
       totals,
       settings,
+      colors,
+      isDark,
+      t,
       scheduledCount,
       isLoading,
       addSubscription,

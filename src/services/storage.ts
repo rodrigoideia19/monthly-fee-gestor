@@ -9,6 +9,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   reminderHour: 9,
   reminderDaysBefore: 2,
   reminderRepeatCount: 1,
+  language: 'pt',
+  themeMode: 'dark',
 };
 
 export async function loadSubscriptions(): Promise<Subscription[]> {
@@ -61,6 +63,14 @@ export async function loadSettings(): Promise<AppSettings> {
         parsed.reminderRepeatCount <= 3
           ? Math.floor(parsed.reminderRepeatCount)
           : DEFAULT_SETTINGS.reminderRepeatCount,
+      language:
+        parsed.language === 'en' || parsed.language === 'pt'
+          ? parsed.language
+          : DEFAULT_SETTINGS.language,
+      themeMode:
+        parsed.themeMode === 'light' || parsed.themeMode === 'dark'
+          ? parsed.themeMode
+          : DEFAULT_SETTINGS.themeMode,
     };
   } catch (error) {
     console.warn('[storage] Erro ao carregar definições:', error);

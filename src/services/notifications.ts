@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import type { AppSettings, Subscription } from '../types/subscription';
 import { formatEuro } from '../utils/currency';
 import {
-  formatShortDatePT,
+  formatShortDate,
   getReminderSchedule,
   sortByNextPaymentDate,
 } from '../utils/dates';
@@ -79,7 +79,16 @@ export async function cancelAllPaymentReminders(): Promise<void> {
   }
 }
 
-function buildReminderTitle(serviceName: string, daysBeforeDue: number): string {
+function buildReminderTitle(
+  serviceName: string,
+  daysBeforeDue: number,
+  language: AppSettings['language'],
+): string {
+  if (language === 'en') {
+    if (daysBeforeDue <= 0) return `Payment due today: ${serviceName}`;
+    if (daysBeforeDue === 1) return `Payment due tomorrow: ${serviceName}`;
+    return `Payment in ${daysBeforeDue} days: ${serviceName}`;
+  }
   if (daysBeforeDue <= 0) {
     return `Pagamento hoje: ${serviceName}`;
   }
@@ -155,17 +164,34 @@ export async function syncPaymentNotifications(
   let scheduledCount = 0;
   for (const job of cappedJobs) {
     const formattedAmount = formatEuro(job.sub.amount);
-    const formattedDate = formatShortDatePT(job.dueDate, now);
+    const formattedDate = formatShortDate(job.dueDate, settings.language, now);
+    const isEn = settings.language === 'en';
     const repeatSuffix =
-      job.total > 1 ? ` · aviso ${job.index}/${job.total}` : '';
+      job.total > 1
+        ? isEn
+          ? ` · alert ${job.index}/${job.total}`
+          : ` · aviso ${job.index}/${job.total}`
+        : '';
     const cancelHint =
-      job.sub.status === 'A cancelar' ? ' (Marcada "A cancelar")' : '';
+      job.sub.status === 'A cancelar'
+        ? isEn
+          ? ' (Marked "To cancel")'
+          : ' (Marcada "A cancelar")'
+        : '';
+
+    const body = isEn
+      ? `${formattedAmount} scheduled for ${formattedDate} via ${job.sub.paymentMethod}${repeatSuffix}.${cancelHint}`
+      : `${formattedAmount} previsto para ${formattedDate} via ${job.sub.paymentMethod}${repeatSuffix}.${cancelHint}`;
 
     try {
       await Notifications.scheduleNotificationAsync({
         content: {
-          title: buildReminderTitle(job.sub.name, job.daysBeforeDue),
-          body: `${formattedAmount} previsto para ${formattedDate} via ${job.sub.paymentMethod}${repeatSuffix}.${cancelHint}`,
+          title: buildReminderTitle(
+            job.sub.name,
+            job.daysBeforeDue,
+            settings.language,
+          ),
+          body,
           sound: true,
           data: {
             subscriptionId: job.sub.id,
@@ -217,8 +243,14 @@ export async function sendTestNotification(
     return false;
   }
 
-  const daysText =
-    settings.reminderDaysBefore === 0
+  const isEn = settings.language === 'en';
+  const daysText = isEn
+    ? settings.reminderDaysBefore === 0
+      ? 'on the due day'
+      : settings.reminderDaysBefore === 1
+        ? '1 day before'
+        : `${settings.reminderDaysBefore} days before`
+    : settings.reminderDaysBefore === 0
       ? 'no próprio dia'
       : settings.reminderDaysBefore === 1
         ? '1 dia antes'
@@ -226,8 +258,12 @@ export async function sendTestNotification(
 
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: 'Lembrete de teste — Mensalidades',
-      body: `Avisos ativos! Configurado para ${settings.reminderRepeatCount}x a começar ${daysText}.`,
+      title: isEn
+        ? 'Test reminder — Subscriptions'
+        : 'Lembrete de teste — Mensalidades',
+      body: isEn
+        ? `Notifications active! Configured for ${settings.reminderRepeatCount}x starting ${daysText}.`
+        : `Avisos ativos! Configurado para ${settings.reminderRepeatCount}x a começar ${daysText}.`,
       sound: true,
     },
     trigger: {

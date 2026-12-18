@@ -193,6 +193,12 @@ export function parseBackupJson(rawJson: string): ParsedBackupResult {
     ) {
       parsedSettings.reminderRepeatCount = Math.floor(s.reminderRepeatCount);
     }
+    if (s.language === 'pt' || s.language === 'en') {
+      parsedSettings.language = s.language;
+    }
+    if (s.themeMode === 'dark' || s.themeMode === 'light') {
+      parsedSettings.themeMode = s.themeMode;
+    }
   }
 
   return {

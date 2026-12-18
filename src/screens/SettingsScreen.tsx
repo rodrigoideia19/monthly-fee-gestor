@@ -16,32 +16,18 @@ import {
 import { JsonBackupModal } from '../components/JsonBackupModal';
 import { useSubscriptions } from '../context/SubscriptionsContext';
 import { sendTestNotification } from '../services/notifications';
-import { CATEGORY_META, COLORS } from '../theme/colors';
-import { CATEGORIES, type SubscriptionCategory } from '../types/subscription';
-import { formatEuro, getMonthlyEquivalent } from '../utils/currency';
-import { describeReminderSchedulePT } from '../utils/dates';
+import { describeReminderSchedule } from '../utils/dates';
 
-const REMINDER_DAYS_OPTIONS: { value: number; label: string }[] = [
-  { value: 0, label: 'No dia' },
-  { value: 1, label: '1 dia' },
-  { value: 2, label: '2 dias' },
-  { value: 3, label: '3 dias' },
-  { value: 5, label: '5 dias' },
-  { value: 7, label: '7 dias' },
-];
-
-const REMINDER_REPEAT_OPTIONS: { value: number; label: string }[] = [
-  { value: 1, label: '1 vez' },
-  { value: 2, label: '2 vezes' },
-  { value: 3, label: '3 vezes' },
-];
-
+const REMINDER_DAYS_VALUES = [0, 1, 2, 3, 5, 7];
+const REMINDER_REPEAT_VALUES = [1, 2, 3];
 const REMINDER_HOURS = [8, 9, 10, 12, 18, 20];
 
 export const SettingsScreen: React.FC = () => {
   const {
     subscriptions,
     settings,
+    colors,
+    t,
     scheduledCount,
     updateSettings,
     rescheduleNotifications,
@@ -59,73 +45,46 @@ export const SettingsScreen: React.FC = () => {
 
   const reminderSummary = useMemo(
     () =>
-      describeReminderSchedulePT(
+      describeReminderSchedule(
         settings.reminderDaysBefore,
         settings.reminderRepeatCount,
         settings.reminderHour,
+        settings.language,
       ),
     [
       settings.reminderDaysBefore,
       settings.reminderRepeatCount,
       settings.reminderHour,
+      settings.language,
     ],
   );
-
-  const categoryBreakdown = useMemo(() => {
-    const map = new Map<SubscriptionCategory, number>();
-    for (const cat of CATEGORIES) {
-      map.set(cat, 0);
-    }
-    for (const sub of subscriptions) {
-      const current = map.get(sub.category) ?? 0;
-      map.set(sub.category, current + getMonthlyEquivalent(sub));
-    }
-    return CATEGORIES.map((cat) => ({
-      category: cat,
-      monthlyAmount: map.get(cat) ?? 0,
-    })).filter((entry) => entry.monthlyAmount > 0);
-  }, [subscriptions]);
 
   const handleToggleNotifications = async (enabled: boolean) => {
     const ok = await updateSettings({ notificationsEnabled: enabled });
     if (enabled && !ok) {
-      Alert.alert(
-        'Permissão necessária',
-        'Ativa as notificações para a aplicação Mensalidades nas Definições do iPhone para receberes os teus lembretes.',
-      );
+      Alert.alert(t.notifPermTitle, t.notifPermBody);
     }
   };
 
   const handleTestNotification = async () => {
     if (Platform.OS === 'web') {
-      Alert.alert(
-        'Indisponível na Web',
-        'As notificações locais funcionam apenas no dispositivo móvel (iPhone/Android).',
-      );
+      Alert.alert(t.notifWebTitle, t.notifWebBody);
       return;
     }
 
     const ok = await sendTestNotification(settings);
     if (ok) {
-      Alert.alert(
-        'Notificação agendada',
-        'Vais receber uma notificação de teste dentro de 3 segundos.',
-      );
+      Alert.alert(t.notifTestScheduledTitle, t.notifTestScheduledBody);
     } else {
-      Alert.alert(
-        'Sem permissão',
-        'Concede permissão de notificações nas Definições do iOS.',
-      );
+      Alert.alert(t.notifNoPermTitle, t.notifNoPermBody);
     }
   };
 
   const handleReschedule = async () => {
     const count = await rescheduleNotifications();
     Alert.alert(
-      'Lembretes atualizados',
-      count > 0
-        ? `Foram agendados ${count} ${count === 1 ? 'lembrete' : 'lembretes'} com a tua configuração atual.`
-        : 'Não existem lembretes ativos para agendar neste momento.',
+      t.notifRescheduledTitle,
+      count > 0 ? t.notifRescheduledBody(count) : t.notifRescheduledEmpty,
     );
   };
 
@@ -150,7 +109,7 @@ export const SettingsScreen: React.FC = () => {
       if (canShare) {
         await Sharing.shareAsync(file.uri, {
           mimeType: 'application/json',
-          dialogTitle: 'Exportar cópia de segurança (JSON)',
+          dialogTitle: t.exportJsonFile,
           UTI: 'public.json',
         });
       } else {
@@ -194,16 +153,11 @@ export const SettingsScreen: React.FC = () => {
       }
 
       const count = await importBackupString(content);
-      Alert.alert(
-        'Backup importado',
-        `Foram restauradas ${count} ${count === 1 ? 'mensalidade' : 'mensalidades'} com sucesso.`,
-      );
+      Alert.alert(t.backupImportedTitle, t.backupImportedBody(count));
     } catch (error) {
       const message =
-        error instanceof Error
-          ? error.message
-          : 'Não foi possível ler o ficheiro JSON selecionado.';
-      Alert.alert('Erro ao importar', message);
+        error instanceof Error ? error.message : t.backupImportErrorFallback;
+      Alert.alert(t.backupImportErrorTitle, message);
     }
   };
 
@@ -220,39 +174,42 @@ export const SettingsScreen: React.FC = () => {
       run();
       return;
     }
-    Alert.alert(
-      'Carregar dados de exemplo',
-      'Isto irá substituir as mensalidades atuais por 5 exemplos PT-PT. Queres continuar?',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Substituir', style: 'destructive', onPress: run },
-      ],
-    );
+    Alert.alert(t.loadSampleConfirmTitle, t.loadSampleConfirmBody, [
+      { text: t.cancel, style: 'cancel' },
+      { text: t.replaceBtn, style: 'destructive', onPress: run },
+    ]);
   };
 
   const handleClearAll = () => {
-    Alert.alert(
-      'Apagar todos os dados',
-      'Esta ação elimina todas as tuas mensalidades guardadas e cancela todos os lembretes. Recomenda-se exportar um backup JSON primeiro.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Apagar tudo',
-          style: 'destructive',
-          onPress: () => {
-            void clearAllData();
-          },
+    Alert.alert(t.clearAllConfirmTitle, t.clearAllConfirmBody, [
+      { text: t.cancel, style: 'cancel' },
+      {
+        text: t.clearAllConfirmBtn,
+        style: 'destructive',
+        onPress: () => {
+          void clearAllData();
         },
-      ],
-    );
+      },
+    ]);
   };
 
+  const formatDayOption = (val: number): string => {
+    if (val === 0) return t.dayOptionSameDay;
+    if (val === 1) return t.dayOptionOne;
+    return t.dayOptionMany(val);
+  };
+
+  const formatRepeatOption = (val: number): string =>
+    val === 1 ? t.repeatOptionOne : t.repeatOptionMany(val);
+
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Definições</Text>
-        <Text style={styles.headerSubtitle}>
-          Notificações locais e cópias de segurança
+        <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>
+          {t.settingsTitle}
+        </Text>
+        <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
+          {t.settingsSubtitle}
         </Text>
       </View>
 
@@ -260,67 +217,285 @@ export const SettingsScreen: React.FC = () => {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
+        {/* Secção: Aparência e Idioma */}
+        <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
+          {t.sectionAppearanceLanguage}
+        </Text>
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          {/* Tema: Modo noite / Modo dia */}
+          <View style={styles.optionBlock}>
+            <Text style={[styles.optionLabel, { color: colors.textSecondary }]}>
+              {t.themeLabel}
+            </Text>
+            <View style={styles.segmentedRow}>
+              <Pressable
+                onPress={() => {
+                  void updateSettings({ themeMode: 'dark' });
+                }}
+                style={[
+                  styles.modeBtn,
+                  {
+                    backgroundColor:
+                      settings.themeMode === 'dark'
+                        ? colors.primarySoft
+                        : colors.surfaceElevated,
+                    borderColor:
+                      settings.themeMode === 'dark'
+                        ? colors.primary
+                        : colors.border,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name="moon-outline"
+                  size={16}
+                  color={
+                    settings.themeMode === 'dark'
+                      ? colors.primary
+                      : colors.textSecondary
+                  }
+                />
+                <Text
+                  style={[
+                    styles.modeBtnText,
+                    {
+                      color:
+                        settings.themeMode === 'dark'
+                          ? colors.textPrimary
+                          : colors.textSecondary,
+                    },
+                  ]}
+                >
+                  {t.themeDark}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => {
+                  void updateSettings({ themeMode: 'light' });
+                }}
+                style={[
+                  styles.modeBtn,
+                  {
+                    backgroundColor:
+                      settings.themeMode === 'light'
+                        ? colors.primarySoft
+                        : colors.surfaceElevated,
+                    borderColor:
+                      settings.themeMode === 'light'
+                        ? colors.primary
+                        : colors.border,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name="sunny-outline"
+                  size={16}
+                  color={
+                    settings.themeMode === 'light'
+                      ? colors.warning
+                      : colors.textSecondary
+                  }
+                />
+                <Text
+                  style={[
+                    styles.modeBtnText,
+                    {
+                      color:
+                        settings.themeMode === 'light'
+                          ? colors.textPrimary
+                          : colors.textSecondary,
+                    },
+                  ]}
+                >
+                  {t.themeLight}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+
+          <View
+            style={[styles.divider, { backgroundColor: colors.borderSubtle }]}
+          />
+
+          {/* Idioma: Português (PT) / English */}
+          <View style={styles.optionBlock}>
+            <Text style={[styles.optionLabel, { color: colors.textSecondary }]}>
+              {t.languageLabel}
+            </Text>
+            <View style={styles.segmentedRow}>
+              <Pressable
+                onPress={() => {
+                  void updateSettings({ language: 'pt' });
+                }}
+                style={[
+                  styles.modeBtn,
+                  {
+                    backgroundColor:
+                      settings.language === 'pt'
+                        ? colors.primarySoft
+                        : colors.surfaceElevated,
+                    borderColor:
+                      settings.language === 'pt'
+                        ? colors.primary
+                        : colors.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.modeBtnText,
+                    {
+                      color:
+                        settings.language === 'pt'
+                          ? colors.textPrimary
+                          : colors.textSecondary,
+                    },
+                  ]}
+                >
+                  🇵🇹  {t.langPT}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => {
+                  void updateSettings({ language: 'en' });
+                }}
+                style={[
+                  styles.modeBtn,
+                  {
+                    backgroundColor:
+                      settings.language === 'en'
+                        ? colors.primarySoft
+                        : colors.surfaceElevated,
+                    borderColor:
+                      settings.language === 'en'
+                        ? colors.primary
+                        : colors.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.modeBtnText,
+                    {
+                      color:
+                        settings.language === 'en'
+                          ? colors.textPrimary
+                          : colors.textSecondary,
+                    },
+                  ]}
+                >
+                  🇬🇧  {t.langEN}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+
         {/* Secção: Notificações */}
-        <Text style={styles.sectionLabel}>NOTIFICAÇÕES LOCAIS</Text>
-        <View style={styles.card}>
+        <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
+          {t.sectionNotifications}
+        </Text>
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
           <View style={styles.settingRow}>
             <View style={styles.settingLeft}>
               <View
-                style={[styles.iconWrap, { backgroundColor: COLORS.primarySoft }]}
+                style={[
+                  styles.iconWrap,
+                  { backgroundColor: colors.primarySoft },
+                ]}
               >
                 <Ionicons
                   name="notifications-outline"
                   size={19}
-                  color={COLORS.primary}
+                  color={colors.primary}
                 />
               </View>
               <View style={styles.settingTextCol}>
-                <Text style={styles.settingTitle}>Avisos de pagamento</Text>
-                <Text style={styles.settingSubtitle}>
+                <Text
+                  style={[styles.settingTitle, { color: colors.textPrimary }]}
+                >
+                  {t.paymentRemindersTitle}
+                </Text>
+                <Text
+                  style={[
+                    styles.settingSubtitle,
+                    { color: colors.textSecondary },
+                  ]}
+                >
                   {settings.notificationsEnabled
-                    ? `${scheduledCount} ${scheduledCount === 1 ? 'lembrete agendado' : 'lembretes agendados'}`
-                    : 'Notificações desativadas'}
+                    ? t.remindersScheduledCount(scheduledCount)
+                    : t.remindersDisabled}
                 </Text>
               </View>
             </View>
             <Switch
               value={settings.notificationsEnabled}
               onValueChange={handleToggleNotifications}
-              trackColor={{ false: COLORS.border, true: COLORS.primary }}
+              trackColor={{ false: colors.border, true: colors.primary }}
               thumbColor="#FFFFFF"
             />
           </View>
 
           {settings.notificationsEnabled && (
             <>
-              <View style={styles.divider} />
+              <View
+                style={[
+                  styles.divider,
+                  { backgroundColor: colors.borderSubtle },
+                ]}
+              />
 
               {/* Antecedência */}
               <View style={styles.optionBlock}>
-                <Text style={styles.optionLabel}>Antecedência do aviso</Text>
+                <Text
+                  style={[styles.optionLabel, { color: colors.textSecondary }]}
+                >
+                  {t.advanceNoticeLabel}
+                </Text>
                 <View style={styles.chipsRow}>
-                  {REMINDER_DAYS_OPTIONS.map((opt) => {
-                    const selected = settings.reminderDaysBefore === opt.value;
+                  {REMINDER_DAYS_VALUES.map((val) => {
+                    const selected = settings.reminderDaysBefore === val;
                     return (
                       <Pressable
-                        key={opt.value}
+                        key={val}
                         onPress={() => {
-                          void updateSettings({
-                            reminderDaysBefore: opt.value,
-                          });
+                          void updateSettings({ reminderDaysBefore: val });
                         }}
                         style={[
                           styles.optionChip,
-                          selected && styles.optionChipSelected,
+                          {
+                            backgroundColor: selected
+                              ? colors.primarySoft
+                              : colors.surfaceElevated,
+                            borderColor: selected
+                              ? colors.primary
+                              : colors.border,
+                          },
                         ]}
                       >
                         <Text
                           style={[
                             styles.optionChipText,
-                            selected && styles.optionChipTextSelected,
+                            {
+                              color: selected
+                                ? colors.textPrimary
+                                : colors.textSecondary,
+                            },
                           ]}
                         >
-                          {opt.label}
+                          {formatDayOption(val)}
                         </Text>
                       </Pressable>
                     );
@@ -328,37 +503,53 @@ export const SettingsScreen: React.FC = () => {
                 </View>
               </View>
 
-              <View style={styles.divider} />
+              <View
+                style={[
+                  styles.divider,
+                  { backgroundColor: colors.borderSubtle },
+                ]}
+              />
 
               {/* Quantas vezes */}
               <View style={styles.optionBlock}>
-                <Text style={styles.optionLabel}>
-                  Quantas vezes avisar por pagamento
+                <Text
+                  style={[styles.optionLabel, { color: colors.textSecondary }]}
+                >
+                  {t.repeatCountLabel}
                 </Text>
                 <View style={styles.chipsRow}>
-                  {REMINDER_REPEAT_OPTIONS.map((opt) => {
-                    const selected = settings.reminderRepeatCount === opt.value;
+                  {REMINDER_REPEAT_VALUES.map((val) => {
+                    const selected = settings.reminderRepeatCount === val;
                     return (
                       <Pressable
-                        key={opt.value}
+                        key={val}
                         onPress={() => {
-                          void updateSettings({
-                            reminderRepeatCount: opt.value,
-                          });
+                          void updateSettings({ reminderRepeatCount: val });
                         }}
                         style={[
                           styles.optionChip,
                           styles.repeatChip,
-                          selected && styles.optionChipSelected,
+                          {
+                            backgroundColor: selected
+                              ? colors.primarySoft
+                              : colors.surfaceElevated,
+                            borderColor: selected
+                              ? colors.primary
+                              : colors.border,
+                          },
                         ]}
                       >
                         <Text
                           style={[
                             styles.optionChipText,
-                            selected && styles.optionChipTextSelected,
+                            {
+                              color: selected
+                                ? colors.textPrimary
+                                : colors.textSecondary,
+                            },
                           ]}
                         >
-                          {opt.label}
+                          {formatRepeatOption(val)}
                         </Text>
                       </Pressable>
                     );
@@ -366,11 +557,20 @@ export const SettingsScreen: React.FC = () => {
                 </View>
               </View>
 
-              <View style={styles.divider} />
+              <View
+                style={[
+                  styles.divider,
+                  { backgroundColor: colors.borderSubtle },
+                ]}
+              />
 
               {/* Hora */}
               <View style={styles.optionBlock}>
-                <Text style={styles.optionLabel}>Hora preferida</Text>
+                <Text
+                  style={[styles.optionLabel, { color: colors.textSecondary }]}
+                >
+                  {t.preferredHourLabel}
+                </Text>
                 <View style={styles.chipsRow}>
                   {REMINDER_HOURS.map((hour) => {
                     const selected = settings.reminderHour === hour;
@@ -382,13 +582,24 @@ export const SettingsScreen: React.FC = () => {
                         }}
                         style={[
                           styles.optionChip,
-                          selected && styles.optionChipSelected,
+                          {
+                            backgroundColor: selected
+                              ? colors.primarySoft
+                              : colors.surfaceElevated,
+                            borderColor: selected
+                              ? colors.primary
+                              : colors.border,
+                          },
                         ]}
                       >
                         <Text
                           style={[
                             styles.optionChipText,
-                            selected && styles.optionChipTextSelected,
+                            {
+                              color: selected
+                                ? colors.textPrimary
+                                : colors.textSecondary,
+                            },
                           ]}
                         >
                           {String(hour).padStart(2, '0')}:00
@@ -400,45 +611,81 @@ export const SettingsScreen: React.FC = () => {
               </View>
 
               {/* Resumo legível */}
-              <View style={styles.summaryPill}>
+              <View
+                style={[
+                  styles.summaryPill,
+                  { backgroundColor: colors.infoSoft },
+                ]}
+              >
                 <Ionicons
                   name="information-circle-outline"
                   size={15}
-                  color={COLORS.info}
+                  color={colors.info}
                 />
-                <Text style={styles.summaryPillText}>{reminderSummary}</Text>
+                <Text
+                  style={[styles.summaryPillText, { color: colors.infoText }]}
+                >
+                  {reminderSummary}
+                </Text>
               </View>
 
-              <View style={styles.divider} />
+              <View
+                style={[
+                  styles.divider,
+                  { backgroundColor: colors.borderSubtle },
+                ]}
+              />
               <View style={styles.inlineBtns}>
                 <Pressable
                   onPress={handleTestNotification}
                   style={({ pressed }) => [
                     styles.smallActionBtn,
+                    {
+                      backgroundColor: colors.surfaceElevated,
+                      borderColor: colors.border,
+                    },
                     pressed && { opacity: 0.8 },
                   ]}
                 >
                   <Ionicons
                     name="paper-plane-outline"
                     size={15}
-                    color={COLORS.primary}
+                    color={colors.primary}
                   />
-                  <Text style={styles.smallActionText}>Testar aviso</Text>
+                  <Text
+                    style={[
+                      styles.smallActionText,
+                      { color: colors.textPrimary },
+                    ]}
+                  >
+                    {t.testReminderBtn}
+                  </Text>
                 </Pressable>
 
                 <Pressable
                   onPress={handleReschedule}
                   style={({ pressed }) => [
                     styles.smallActionBtn,
+                    {
+                      backgroundColor: colors.surfaceElevated,
+                      borderColor: colors.border,
+                    },
                     pressed && { opacity: 0.8 },
                   ]}
                 >
                   <Ionicons
                     name="refresh-outline"
                     size={15}
-                    color={COLORS.textSecondary}
+                    color={colors.textSecondary}
                   />
-                  <Text style={styles.smallActionText}>Reagendar</Text>
+                  <Text
+                    style={[
+                      styles.smallActionText,
+                      { color: colors.textPrimary },
+                    ]}
+                  >
+                    {t.rescheduleBtn}
+                  </Text>
                 </Pressable>
               </View>
             </>
@@ -446,208 +693,246 @@ export const SettingsScreen: React.FC = () => {
         </View>
 
         {/* Secção: Backup JSON */}
-        <Text style={styles.sectionLabel}>CÓPIA DE SEGURANÇA (JSON)</Text>
-        <View style={styles.card}>
+        <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
+          {t.sectionBackup}
+        </Text>
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
           <Pressable
             onPress={handleExportFile}
             style={({ pressed }) => [
               styles.actionRow,
-              pressed && styles.rowPressed,
+              pressed && { backgroundColor: colors.surfacePressed },
             ]}
           >
             <View
-              style={[styles.iconWrap, { backgroundColor: COLORS.successSoft }]}
+              style={[styles.iconWrap, { backgroundColor: colors.successSoft }]}
             >
               <Ionicons
                 name="share-outline"
                 size={19}
-                color={COLORS.success}
+                color={colors.success}
               />
             </View>
             <View style={styles.settingTextCol}>
-              <Text style={styles.settingTitle}>Exportar ficheiro JSON</Text>
-              <Text style={styles.settingSubtitle}>
-                Guardar em Ficheiros, iCloud Drive ou partilhar
+              <Text
+                style={[styles.settingTitle, { color: colors.textPrimary }]}
+              >
+                {t.exportJsonFile}
+              </Text>
+              <Text
+                style={[
+                  styles.settingSubtitle,
+                  { color: colors.textSecondary },
+                ]}
+              >
+                {t.exportJsonFileSub}
               </Text>
             </View>
             <Ionicons
               name="chevron-forward"
               size={18}
-              color={COLORS.textMuted}
+              color={colors.textMuted}
             />
           </Pressable>
 
-          <View style={styles.divider} />
+          <View
+            style={[styles.divider, { backgroundColor: colors.borderSubtle }]}
+          />
 
           <Pressable
             onPress={handleOpenCopyJson}
             style={({ pressed }) => [
               styles.actionRow,
-              pressed && styles.rowPressed,
+              pressed && { backgroundColor: colors.surfacePressed },
             ]}
           >
             <View
-              style={[styles.iconWrap, { backgroundColor: COLORS.infoSoft }]}
+              style={[styles.iconWrap, { backgroundColor: colors.infoSoft }]}
             >
-              <Ionicons name="copy-outline" size={18} color={COLORS.info} />
+              <Ionicons name="copy-outline" size={18} color={colors.info} />
             </View>
             <View style={styles.settingTextCol}>
-              <Text style={styles.settingTitle}>Ver / Copiar JSON</Text>
-              <Text style={styles.settingSubtitle}>
-                Copiar o texto do backup diretamente
+              <Text
+                style={[styles.settingTitle, { color: colors.textPrimary }]}
+              >
+                {t.viewCopyJson}
+              </Text>
+              <Text
+                style={[
+                  styles.settingSubtitle,
+                  { color: colors.textSecondary },
+                ]}
+              >
+                {t.viewCopyJsonSub}
               </Text>
             </View>
             <Ionicons
               name="chevron-forward"
               size={18}
-              color={COLORS.textMuted}
+              color={colors.textMuted}
             />
           </Pressable>
 
-          <View style={styles.divider} />
+          <View
+            style={[styles.divider, { backgroundColor: colors.borderSubtle }]}
+          />
 
           <Pressable
             onPress={handleImportFile}
             style={({ pressed }) => [
               styles.actionRow,
-              pressed && styles.rowPressed,
+              pressed && { backgroundColor: colors.surfacePressed },
             ]}
           >
             <View
-              style={[styles.iconWrap, { backgroundColor: COLORS.warningSoft }]}
+              style={[styles.iconWrap, { backgroundColor: colors.warningSoft }]}
             >
               <Ionicons
                 name="document-text-outline"
                 size={19}
-                color={COLORS.warning}
+                color={colors.warning}
               />
             </View>
             <View style={styles.settingTextCol}>
-              <Text style={styles.settingTitle}>Importar ficheiro JSON</Text>
-              <Text style={styles.settingSubtitle}>
-                Restaurar a partir da app Ficheiros do iPhone
+              <Text
+                style={[styles.settingTitle, { color: colors.textPrimary }]}
+              >
+                {t.importJsonFile}
+              </Text>
+              <Text
+                style={[
+                  styles.settingSubtitle,
+                  { color: colors.textSecondary },
+                ]}
+              >
+                {t.importJsonFileSub}
               </Text>
             </View>
             <Ionicons
               name="chevron-forward"
               size={18}
-              color={COLORS.textMuted}
+              color={colors.textMuted}
             />
           </Pressable>
 
-          <View style={styles.divider} />
+          <View
+            style={[styles.divider, { backgroundColor: colors.borderSubtle }]}
+          />
 
           <Pressable
             onPress={handleOpenPasteJson}
             style={({ pressed }) => [
               styles.actionRow,
-              pressed && styles.rowPressed,
+              pressed && { backgroundColor: colors.surfacePressed },
             ]}
           >
             <View
-              style={[styles.iconWrap, { backgroundColor: COLORS.primarySoft }]}
+              style={[styles.iconWrap, { backgroundColor: colors.primarySoft }]}
             >
               <Ionicons
                 name="clipboard-outline"
                 size={18}
-                color={COLORS.primary}
+                color={colors.primary}
               />
             </View>
             <View style={styles.settingTextCol}>
-              <Text style={styles.settingTitle}>Importar colando JSON</Text>
-              <Text style={styles.settingSubtitle}>
-                Colar manualmente o conteúdo de um backup
+              <Text
+                style={[styles.settingTitle, { color: colors.textPrimary }]}
+              >
+                {t.importPasteJson}
+              </Text>
+              <Text
+                style={[
+                  styles.settingSubtitle,
+                  { color: colors.textSecondary },
+                ]}
+              >
+                {t.importPasteJsonSub}
               </Text>
             </View>
             <Ionicons
               name="chevron-forward"
               size={18}
-              color={COLORS.textMuted}
+              color={colors.textMuted}
             />
           </Pressable>
         </View>
 
-        {/* Secção: Distribuição por Categoria */}
-        {categoryBreakdown.length > 0 && (
-          <>
-            <Text style={styles.sectionLabel}>GASTO MENSAL POR CATEGORIA</Text>
-            <View style={styles.card}>
-              {categoryBreakdown.map((item, idx) => {
-                const meta = CATEGORY_META[item.category];
-                return (
-                  <React.Fragment key={item.category}>
-                    {idx > 0 && <View style={styles.divider} />}
-                    <View style={styles.catRow}>
-                      <View style={styles.catLeft}>
-                        <View
-                          style={[styles.catIcon, { backgroundColor: meta.bg }]}
-                        >
-                          <Ionicons
-                            name={meta.icon}
-                            size={16}
-                            color={meta.color}
-                          />
-                        </View>
-                        <Text style={styles.catName}>{item.category}</Text>
-                      </View>
-                      <Text style={styles.catValue}>
-                        {formatEuro(item.monthlyAmount)}/mês
-                      </Text>
-                    </View>
-                  </React.Fragment>
-                );
-              })}
-            </View>
-          </>
-        )}
-
         {/* Secção: Gestão de dados */}
-        <Text style={styles.sectionLabel}>GESTÃO DE DADOS</Text>
-        <View style={styles.card}>
+        <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
+          {t.sectionDataManagement}
+        </Text>
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
           <Pressable
             onPress={handleLoadSamples}
             style={({ pressed }) => [
               styles.actionRow,
-              pressed && styles.rowPressed,
+              pressed && { backgroundColor: colors.surfacePressed },
             ]}
           >
             <View
-              style={[styles.iconWrap, { backgroundColor: COLORS.primarySoft }]}
+              style={[styles.iconWrap, { backgroundColor: colors.primarySoft }]}
             >
               <Ionicons
                 name="sparkles-outline"
                 size={18}
-                color={COLORS.primary}
+                color={colors.primary}
               />
             </View>
             <View style={styles.settingTextCol}>
-              <Text style={styles.settingTitle}>Carregar dados de exemplo</Text>
-              <Text style={styles.settingSubtitle}>
-                Preenche com 5 mensalidades típicas em Portugal
+              <Text
+                style={[styles.settingTitle, { color: colors.textPrimary }]}
+              >
+                {t.loadSampleDataTitle}
+              </Text>
+              <Text
+                style={[
+                  styles.settingSubtitle,
+                  { color: colors.textSecondary },
+                ]}
+              >
+                {t.loadSampleDataSub}
               </Text>
             </View>
           </Pressable>
 
-          <View style={styles.divider} />
+          <View
+            style={[styles.divider, { backgroundColor: colors.borderSubtle }]}
+          />
 
           <Pressable
             onPress={handleClearAll}
             style={({ pressed }) => [
               styles.actionRow,
-              pressed && styles.rowPressed,
+              pressed && { backgroundColor: colors.surfacePressed },
             ]}
           >
             <View
-              style={[styles.iconWrap, { backgroundColor: COLORS.dangerSoft }]}
+              style={[styles.iconWrap, { backgroundColor: colors.dangerSoft }]}
             >
-              <Ionicons name="trash-outline" size={18} color={COLORS.danger} />
+              <Ionicons name="trash-outline" size={18} color={colors.danger} />
             </View>
             <View style={styles.settingTextCol}>
-              <Text style={[styles.settingTitle, { color: COLORS.danger }]}>
-                Apagar todos os dados
+              <Text style={[styles.settingTitle, { color: colors.danger }]}>
+                {t.clearAllTitle}
               </Text>
-              <Text style={styles.settingSubtitle}>
-                Remove todas as mensalidades do dispositivo
+              <Text
+                style={[
+                  styles.settingSubtitle,
+                  { color: colors.textSecondary },
+                ]}
+              >
+                {t.clearAllSub}
               </Text>
             </View>
           </Pressable>
@@ -657,10 +942,10 @@ export const SettingsScreen: React.FC = () => {
           <Ionicons
             name="lock-closed-outline"
             size={14}
-            color={COLORS.textMuted}
+            color={colors.textMuted}
           />
-          <Text style={styles.footerText}>
-            Mensalidades v1.1.0 · Dados guardados 100% localmente no dispositivo
+          <Text style={[styles.footerText, { color: colors.textMuted }]}>
+            {t.footerLocalNote}
           </Text>
         </View>
       </ScrollView>
@@ -672,10 +957,7 @@ export const SettingsScreen: React.FC = () => {
         onClose={() => setJsonModalVisible(false)}
         onImportConfirm={async (raw) => {
           const count = await importBackupString(raw);
-          Alert.alert(
-            'Backup restaurado',
-            `Foram importadas ${count} ${count === 1 ? 'mensalidade' : 'mensalidades'}.`,
-          );
+          Alert.alert(t.backupRestoredTitle, t.backupRestoredBody(count));
         }}
       />
     </View>
@@ -685,7 +967,6 @@ export const SettingsScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
   },
   header: {
     paddingHorizontal: 16,
@@ -693,13 +974,11 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
   },
   headerTitle: {
-    color: COLORS.textPrimary,
     fontSize: 27,
     fontWeight: '800',
     letterSpacing: -0.6,
   },
   headerSubtitle: {
-    color: COLORS.textSecondary,
     fontSize: 13,
     marginTop: 2,
   },
@@ -708,7 +987,6 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
   },
   sectionLabel: {
-    color: COLORS.textMuted,
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.8,
@@ -717,10 +995,8 @@ const styles = StyleSheet.create({
     marginLeft: 4,
   },
   card: {
-    backgroundColor: COLORS.surface,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: COLORS.border,
     overflow: 'hidden',
   },
   settingRow: {
@@ -742,9 +1018,6 @@ const styles = StyleSheet.create({
     padding: 15,
     gap: 12,
   },
-  rowPressed: {
-    backgroundColor: COLORS.surfacePressed,
-  },
   iconWrap: {
     width: 36,
     height: 36,
@@ -757,17 +1030,14 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   settingTitle: {
-    color: COLORS.textPrimary,
     fontSize: 15,
     fontWeight: '600',
   },
   settingSubtitle: {
-    color: COLORS.textSecondary,
     fontSize: 12,
   },
   divider: {
     height: 1,
-    backgroundColor: COLORS.borderSubtle,
     marginHorizontal: 15,
   },
   optionBlock: {
@@ -775,9 +1045,26 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   optionLabel: {
-    color: COLORS.textSecondary,
     fontSize: 12,
     fontWeight: '600',
+  },
+  segmentedRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  modeBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    paddingVertical: 11,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  modeBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   chipsRow: {
     flexDirection: 'row',
@@ -788,25 +1075,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 11,
-    backgroundColor: COLORS.surfaceElevated,
     borderWidth: 1,
-    borderColor: COLORS.border,
   },
   repeatChip: {
     flex: 1,
     alignItems: 'center',
   },
-  optionChipSelected: {
-    backgroundColor: COLORS.primarySoft,
-    borderColor: COLORS.primary,
-  },
   optionChipText: {
-    color: COLORS.textSecondary,
     fontSize: 12,
     fontWeight: '700',
-  },
-  optionChipTextSelected: {
-    color: COLORS.textPrimary,
   },
   summaryPill: {
     flexDirection: 'row',
@@ -817,11 +1094,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 9,
     borderRadius: 11,
-    backgroundColor: COLORS.infoSoft,
   },
   summaryPillText: {
     flex: 1,
-    color: '#BAE6FD',
     fontSize: 12,
     lineHeight: 17,
     fontWeight: '500',
@@ -839,43 +1114,11 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 10,
     borderRadius: 11,
-    backgroundColor: COLORS.surfaceElevated,
     borderWidth: 1,
-    borderColor: COLORS.border,
   },
   smallActionText: {
-    color: COLORS.textPrimary,
     fontSize: 12,
     fontWeight: '600',
-  },
-  catRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 15,
-    paddingVertical: 13,
-  },
-  catLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  catIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  catName: {
-    color: COLORS.textPrimary,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  catValue: {
-    color: COLORS.textSecondary,
-    fontSize: 13,
-    fontWeight: '700',
   },
   footerInfo: {
     flexDirection: 'row',
@@ -885,7 +1128,6 @@ const styles = StyleSheet.create({
     marginTop: 24,
   },
   footerText: {
-    color: COLORS.textMuted,
     fontSize: 12,
   },
 });

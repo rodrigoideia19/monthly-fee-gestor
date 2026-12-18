@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { getPresetById } from '../data/presets';
-import { CATEGORY_META, COLORS } from '../theme/colors';
+import { CATEGORY_META, DARK_COLORS, type ThemeColors } from '../theme/colors';
 import type { SubscriptionCategory } from '../types/subscription';
 
 interface ServiceAvatarProps {
@@ -10,6 +10,7 @@ interface ServiceAvatarProps {
   presetId?: string;
   customImage?: string;
   size?: number;
+  colors?: ThemeColors;
 }
 
 export const ServiceAvatar: React.FC<ServiceAvatarProps> = ({
@@ -17,8 +18,9 @@ export const ServiceAvatar: React.FC<ServiceAvatarProps> = ({
   presetId,
   customImage,
   size = 44,
+  colors = DARK_COLORS,
 }) => {
-  const radius = Math.round(size * 0.32);
+  const radius = Math.round(size * 0.28);
 
   // 1. Foto personalizada tem prioridade máxima
   if (customImage) {
@@ -31,6 +33,8 @@ export const ServiceAvatar: React.FC<ServiceAvatarProps> = ({
             width: size,
             height: size,
             borderRadius: radius,
+            borderColor: colors.borderSubtle,
+            backgroundColor: colors.surfaceElevated,
           },
         ]}
         resizeMode="cover"
@@ -38,50 +42,24 @@ export const ServiceAvatar: React.FC<ServiceAvatarProps> = ({
     );
   }
 
-  // 2. Emblema da marca predefinida
+  // 2. Logótipo oficial da app predefinida
   const preset = getPresetById(presetId);
   if (preset) {
-    const monogramLen = preset.monogram?.length ?? 0;
-    const fontSize =
-      monogramLen <= 1
-        ? Math.round(size * 0.45)
-        : monogramLen === 2
-          ? Math.round(size * 0.36)
-          : monogramLen === 3
-            ? Math.round(size * 0.28)
-            : Math.round(size * 0.24);
-
     return (
-      <View
+      <Image
+        source={preset.logo}
         style={[
-          styles.box,
+          styles.image,
           {
             width: size,
             height: size,
             borderRadius: radius,
-            backgroundColor: preset.brandBg,
+            borderColor: colors.borderSubtle,
+            backgroundColor: colors.surfaceElevated,
           },
         ]}
-      >
-        {preset.monogram ? (
-          <Text
-            style={[
-              styles.monogram,
-              { color: preset.brandFg, fontSize },
-            ]}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-          >
-            {preset.monogram}
-          </Text>
-        ) : (
-          <Ionicons
-            name={preset.icon ?? 'apps'}
-            size={Math.round(size * 0.48)}
-            color={preset.brandFg}
-          />
-        )}
-      </View>
+        resizeMode="cover"
+      />
     );
   }
 
@@ -116,12 +94,6 @@ const styles = StyleSheet.create({
   },
   image: {
     borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surfaceElevated,
-  },
-  monogram: {
-    fontWeight: '900',
-    letterSpacing: -0.4,
-    paddingHorizontal: 3,
+    overflow: 'hidden',
   },
 });

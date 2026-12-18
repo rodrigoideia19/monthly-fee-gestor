@@ -10,6 +10,7 @@ import {
 } from '../currency';
 import {
   getDaysUntilNextPayment,
+  getDueUrgency,
   getNextPaymentDate,
   getNextReminderDate,
   getReminderSchedule,
@@ -130,6 +131,8 @@ test('createBackupJson e parseBackupJson preservam dados, presetId e foto person
     reminderHour: 10,
     reminderDaysBefore: 5,
     reminderRepeatCount: 3,
+    language: 'en',
+    themeMode: 'light',
   };
 
   const json = createBackupJson(subs, settings);
@@ -146,6 +149,8 @@ test('createBackupJson e parseBackupJson preservam dados, presetId e foto person
   assert.equal(restored.settings?.reminderHour, 10);
   assert.equal(restored.settings?.reminderDaysBefore, 5);
   assert.equal(restored.settings?.reminderRepeatCount, 3);
+  assert.equal(restored.settings?.language, 'en');
+  assert.equal(restored.settings?.themeMode, 'light');
 
   assert.throws(() => parseBackupJson('not json'));
   assert.throws(() => parseBackupJson('{"hello":"world"}'));
@@ -204,5 +209,19 @@ test('getReminderSchedule agenda múltiplos avisos com antecedência configuráv
   assert.deepEqual(
     slotsSameDay.map((s) => s.triggerDate.getHours()),
     [9, 13],
+  );
+});
+
+test('getDueUrgency classifica <=3 dias como urgent (vermelho) e 4..7 dias como warning (amarelo)', () => {
+  const ref = new Date(2026, 11, 10); // 10 dez 2026
+
+  assert.equal(getDueUrgency(baseSub({ billingDay: 10 }), ref), 'urgent'); // 0 dias
+  assert.equal(getDueUrgency(baseSub({ billingDay: 13 }), ref), 'urgent'); // 3 dias
+  assert.equal(getDueUrgency(baseSub({ billingDay: 14 }), ref), 'warning'); // 4 dias
+  assert.equal(getDueUrgency(baseSub({ billingDay: 17 }), ref), 'warning'); // 7 dias
+  assert.equal(getDueUrgency(baseSub({ billingDay: 18 }), ref), 'none'); // 8 dias
+  assert.equal(
+    getDueUrgency(baseSub({ billingDay: 12, paidPeriods: ['2026-12'] }), ref),
+    'none',
   );
 });

@@ -1,88 +1,82 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { COLORS } from '../theme/colors';
+import { useSubscriptions } from '../context/SubscriptionsContext';
 
 interface EmptyStateProps {
-  isFiltered: boolean;
   onAddNew: () => void;
   onLoadSamples?: () => void;
-  onResetFilter?: () => void;
 }
 
 export const EmptyState: React.FC<EmptyStateProps> = ({
-  isFiltered,
   onAddNew,
   onLoadSamples,
-  onResetFilter,
 }) => {
+  const { colors, t } = useSubscriptions();
+
   return (
-    <View style={styles.container}>
-      <View style={styles.iconCircle}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: colors.surface, borderColor: colors.border },
+      ]}
+    >
+      <View
+        style={[styles.iconCircle, { backgroundColor: colors.primarySoft }]}
+      >
         <Ionicons
-          name={isFiltered ? 'filter-outline' : 'calendar-clear-outline'}
+          name="calendar-clear-outline"
           size={30}
-          color={COLORS.primary}
+          color={colors.primary}
         />
       </View>
 
-      <Text style={styles.title}>
-        {isFiltered
-          ? 'Sem mensalidades neste filtro'
-          : 'Ainda não tens mensalidades'}
+      <Text style={[styles.title, { color: colors.textPrimary }]}>
+        {t.emptyTitle}
       </Text>
 
-      <Text style={styles.description}>
-        {isFiltered
-          ? 'Nenhuma subscrição corresponde ao filtro selecionado.'
-          : 'Adiciona as tuas subscrições e despesas fixas para acompanhar o total mensal, anual e receber alertas 2 dias antes.'}
+      <Text style={[styles.description, { color: colors.textSecondary }]}>
+        {t.emptySub}
       </Text>
 
-      {isFiltered ? (
+      <View style={styles.actions}>
         <Pressable
-          onPress={onResetFilter}
+          onPress={onAddNew}
           style={({ pressed }) => [
-            styles.secondaryBtn,
-            pressed && { opacity: 0.8 },
+            styles.primaryBtn,
+            { backgroundColor: colors.primary },
+            pressed && { opacity: 0.85 },
           ]}
         >
-          <Text style={styles.secondaryBtnText}>Mostrar todas</Text>
+          <Ionicons name="add-circle-outline" size={18} color="#FFFFFF" />
+          <Text style={styles.primaryBtnText}>{t.addFirstCta}</Text>
         </Pressable>
-      ) : (
-        <View style={styles.actions}>
+
+        {onLoadSamples && (
           <Pressable
-            onPress={onAddNew}
+            onPress={onLoadSamples}
             style={({ pressed }) => [
-              styles.primaryBtn,
-              pressed && { opacity: 0.85 },
+              styles.secondaryBtn,
+              {
+                backgroundColor: colors.surfaceElevated,
+                borderColor: colors.border,
+              },
+              pressed && { opacity: 0.8 },
             ]}
           >
-            <Ionicons name="add-circle-outline" size={18} color="#FFFFFF" />
-            <Text style={styles.primaryBtnText}>
-              Adicionar primeira mensalidade
+            <Ionicons
+              name="sparkles-outline"
+              size={16}
+              color={colors.textSecondary}
+            />
+            <Text
+              style={[styles.secondaryBtnText, { color: colors.textSecondary }]}
+            >
+              {t.loadSamplesCta}
             </Text>
           </Pressable>
-
-          {onLoadSamples && (
-            <Pressable
-              onPress={onLoadSamples}
-              style={({ pressed }) => [
-                styles.secondaryBtn,
-                pressed && { opacity: 0.8 },
-              ]}
-            >
-              <Ionicons
-                name="sparkles-outline"
-                size={16}
-                color={COLORS.textSecondary}
-              />
-              <Text style={styles.secondaryBtnText}>
-                Carregar exemplos para testar
-              </Text>
-            </Pressable>
-          )}
-        </View>
-      )}
+        )}
+      </View>
     </View>
   );
 };
@@ -90,30 +84,25 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
 const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
-    backgroundColor: COLORS.surface,
     borderRadius: 20,
     padding: 28,
     borderWidth: 1,
-    borderColor: COLORS.border,
     marginTop: 8,
   },
   iconCircle: {
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: COLORS.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,
   },
   title: {
-    color: COLORS.textPrimary,
     fontSize: 17,
     fontWeight: '700',
     textAlign: 'center',
   },
   description: {
-    color: COLORS.textSecondary,
     fontSize: 13,
     lineHeight: 19,
     textAlign: 'center',
@@ -129,7 +118,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: COLORS.primary,
     paddingVertical: 13,
     paddingHorizontal: 18,
     borderRadius: 14,
@@ -144,15 +132,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: COLORS.surfaceElevated,
     borderWidth: 1,
-    borderColor: COLORS.border,
     paddingVertical: 12,
     paddingHorizontal: 18,
     borderRadius: 14,
   },
   secondaryBtnText: {
-    color: COLORS.textSecondary,
     fontSize: 13,
     fontWeight: '600',
   },

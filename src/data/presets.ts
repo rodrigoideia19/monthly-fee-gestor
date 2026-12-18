@@ -1,4 +1,4 @@
-import type { IoniconName } from '../theme/colors';
+import type { ImageSourcePropType } from 'react-native';
 import type { BillingCycle, SubscriptionCategory } from '../types/subscription';
 
 export type PresetGroup =
@@ -25,14 +25,8 @@ export interface SubscriptionPreset {
   category: SubscriptionCategory;
   defaultAmount: number;
   defaultCycle: BillingCycle;
-  /** Cor principal da marca (fundo do emblema) */
-  brandBg: string;
-  /** Cor do texto/ícone dentro do emblema */
-  brandFg: string;
-  /** Monograma curto (ex: "N", "SP", "AI") */
-  monogram?: string;
-  /** Ícone opcional se não usar monograma */
-  icon?: IoniconName;
+  /** Logótipo oficial da app guardado localmente (100% offline) */
+  logo: ImageSourcePropType;
   /** Termos adicionais para pesquisa */
   keywords?: string;
 }
@@ -46,9 +40,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Subscrições Digitais',
     defaultAmount: 8.99,
     defaultCycle: 'monthly',
-    brandBg: '#1DB954',
-    brandFg: '#081B0F',
-    icon: 'musical-notes',
+    logo: require('../../assets/brands/spotify.png'),
     keywords: 'musica audio podcast',
   },
   {
@@ -58,9 +50,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Subscrições Digitais',
     defaultAmount: 11.99,
     defaultCycle: 'monthly',
-    brandBg: '#E50914',
-    brandFg: '#FFFFFF',
-    monogram: 'N',
+    logo: require('../../assets/brands/netflix.png'),
     keywords: 'filmes series streaming',
   },
   {
@@ -70,9 +60,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Subscrições Digitais',
     defaultAmount: 9.99,
     defaultCycle: 'monthly',
-    brandBg: '#113CCF',
-    brandFg: '#FFFFFF',
-    monogram: 'D+',
+    logo: require('../../assets/brands/disney-plus.png'),
     keywords: 'marvel star wars filmes series',
   },
   {
@@ -82,9 +70,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Subscrições Digitais',
     defaultAmount: 9.99,
     defaultCycle: 'monthly',
-    brandBg: '#002BE7',
-    brandFg: '#FFFFFF',
-    monogram: 'max',
+    logo: require('../../assets/brands/max.png'),
     keywords: 'hbo filmes series streaming',
   },
   {
@@ -94,9 +80,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Subscrições Digitais',
     defaultAmount: 49.9,
     defaultCycle: 'annual',
-    brandBg: '#00A8E1',
-    brandFg: '#061520',
-    monogram: 'P',
+    logo: require('../../assets/brands/amazon-prime.png'),
     keywords: 'prime video entregas compras',
   },
   {
@@ -106,9 +90,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Subscrições Digitais',
     defaultAmount: 9.99,
     defaultCycle: 'monthly',
-    brandBg: '#FF0000',
-    brandFg: '#FFFFFF',
-    icon: 'play',
+    logo: require('../../assets/brands/youtube-premium.png'),
     keywords: 'yt music video',
   },
   {
@@ -118,9 +100,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Subscrições Digitais',
     defaultAmount: 8.99,
     defaultCycle: 'monthly',
-    brandBg: '#FA233B',
-    brandFg: '#FFFFFF',
-    icon: 'musical-note',
+    logo: require('../../assets/brands/apple-music.png'),
     keywords: 'musica apple',
   },
   {
@@ -130,9 +110,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Subscrições Digitais',
     defaultAmount: 9.99,
     defaultCycle: 'monthly',
-    brandBg: '#27272A',
-    brandFg: '#FFFFFF',
-    monogram: 'tv+',
+    logo: require('../../assets/brands/apple-tv.png'),
     keywords: 'filmes series apple',
   },
   {
@@ -142,9 +120,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Subscrições Digitais',
     defaultAmount: 19.99,
     defaultCycle: 'monthly',
-    brandBg: '#F8F818',
-    brandFg: '#0D0D0D',
-    monogram: 'DZ',
+    logo: require('../../assets/brands/dazn.png'),
     keywords: 'eleven sports futebol desporto',
   },
   {
@@ -154,9 +130,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Subscrições Digitais',
     defaultAmount: 29.99,
     defaultCycle: 'monthly',
-    brandBg: '#0F766E',
-    brandFg: '#FFFFFF',
-    monogram: 'STV',
+    logo: require('../../assets/brands/sport-tv.png'),
     keywords: 'futebol desporto liga portugal',
   },
 
@@ -168,9 +142,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Subscrições Digitais',
     defaultAmount: 21.99,
     defaultCycle: 'monthly',
-    brandBg: '#4285F4',
-    brandFg: '#FFFFFF',
-    monogram: 'G·AI',
+    logo: require('../../assets/brands/google-ai-pro.png'),
     keywords: 'gemini google one ai pro cloud 2tb',
   },
   {
@@ -180,9 +152,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Subscrições Digitais',
     defaultAmount: 22.99,
     defaultCycle: 'monthly',
-    brandBg: '#10A37F',
-    brandFg: '#FFFFFF',
-    monogram: 'GPT',
+    logo: require('../../assets/brands/chatgpt-plus.png'),
     keywords: 'openai ia inteligencia artificial',
   },
   {
@@ -192,9 +162,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Subscrições Digitais',
     defaultAmount: 21.99,
     defaultCycle: 'monthly',
-    brandBg: '#D97757',
-    brandFg: '#FFFFFF',
-    monogram: 'CL',
+    logo: require('../../assets/brands/claude-pro.png'),
     keywords: 'anthropic ia inteligencia artificial',
   },
   {
@@ -204,9 +172,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Subscrições Digitais',
     defaultAmount: 2.99,
     defaultCycle: 'monthly',
-    brandBg: '#3B82F6',
-    brandFg: '#FFFFFF',
-    icon: 'cloud',
+    logo: require('../../assets/brands/icloud-plus.png'),
     keywords: 'apple armazenamento backup fotos',
   },
   {
@@ -216,9 +182,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Subscrições Digitais',
     defaultAmount: 1.99,
     defaultCycle: 'monthly',
-    brandBg: '#1A73E8',
-    brandFg: '#FFFFFF',
-    monogram: 'G1',
+    logo: require('../../assets/brands/google-one.png'),
     keywords: 'google drive fotos armazenamento cloud',
   },
   {
@@ -228,10 +192,8 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Subscrições Digitais',
     defaultAmount: 69.0,
     defaultCycle: 'annual',
-    brandBg: '#D83B01',
-    brandFg: '#FFFFFF',
-    monogram: '365',
-    keywords: 'office word excel onedrive',
+    logo: require('../../assets/brands/microsoft-365.png'),
+    keywords: 'office word excel onedrive copilot',
   },
   {
     id: 'adobe-cc',
@@ -240,9 +202,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Subscrições Digitais',
     defaultAmount: 24.99,
     defaultCycle: 'monthly',
-    brandBg: '#FF0000',
-    brandFg: '#FFFFFF',
-    monogram: 'Aa',
+    logo: require('../../assets/brands/adobe-cc.png'),
     keywords: 'photoshop lightroom premiere',
   },
   {
@@ -252,9 +212,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Subscrições Digitais',
     defaultAmount: 11.99,
     defaultCycle: 'monthly',
-    brandBg: '#00C4CC',
-    brandFg: '#062022',
-    monogram: 'C',
+    logo: require('../../assets/brands/canva-pro.png'),
     keywords: 'design grafico',
   },
 
@@ -266,9 +224,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Ginásio & Saúde',
     defaultAmount: 39.9,
     defaultCycle: 'monthly',
-    brandBg: '#F97316',
-    brandFg: '#FFFFFF',
-    monogram: 'SOL',
+    logo: require('../../assets/brands/solinca.png'),
     keywords: 'ginasio treino fitness health club',
   },
   {
@@ -278,9 +234,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Ginásio & Saúde',
     defaultAmount: 34.9,
     defaultCycle: 'monthly',
-    brandBg: '#84CC16',
-    brandFg: '#0F1A04',
-    monogram: 'FH',
+    logo: require('../../assets/brands/fitness-hut.png'),
     keywords: 'ginasio treino vivagym',
   },
   {
@@ -290,9 +244,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Ginásio & Saúde',
     defaultAmount: 29.9,
     defaultCycle: 'monthly',
-    brandBg: '#EC4899',
-    brandFg: '#FFFFFF',
-    monogram: 'UP',
+    logo: require('../../assets/brands/fitness-up.png'),
     keywords: 'ginasio treino fitness',
   },
   {
@@ -302,21 +254,27 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Ginásio & Saúde',
     defaultAmount: 65.0,
     defaultCycle: 'monthly',
-    brandBg: '#1E293B',
-    brandFg: '#F8FAFC',
-    monogram: 'HP',
+    logo: require('../../assets/brands/holmes-place.png'),
     keywords: 'ginasio piscina spa health club',
   },
   {
-    id: 'kalorias',
-    name: 'Kalorias',
+    id: 'fitness-factory',
+    name: 'Fitness Factory',
     group: 'Ginásios PT',
     category: 'Ginásio & Saúde',
-    defaultAmount: 39.9,
+    defaultAmount: 34.9,
     defaultCycle: 'monthly',
-    brandBg: '#EF4444',
-    brandFg: '#FFFFFF',
-    monogram: 'KAL',
+    logo: require('../../assets/brands/fitness-factory.png'),
+    keywords: 'ginasio treino fitness balance',
+  },
+  {
+    id: 'basic-fit',
+    name: 'Basic-Fit',
+    group: 'Ginásios PT',
+    category: 'Ginásio & Saúde',
+    defaultAmount: 24.99,
+    defaultCycle: 'monthly',
+    logo: require('../../assets/brands/basic-fit.png'),
     keywords: 'ginasio treino fitness',
   },
   {
@@ -326,9 +284,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Ginásio & Saúde',
     defaultAmount: 19.99,
     defaultCycle: 'monthly',
-    brandBg: '#06B6D4',
-    brandFg: '#062026',
-    monogram: 'EL',
+    logo: require('../../assets/brands/element.png'),
     keywords: 'ginasio low cost treino',
   },
   {
@@ -338,9 +294,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Ginásio & Saúde',
     defaultAmount: 32.9,
     defaultCycle: 'monthly',
-    brandBg: '#E11D48',
-    brandFg: '#FFFFFF',
-    monogram: 'VG',
+    logo: require('../../assets/brands/vivagym.png'),
     keywords: 'ginasio treino fitness',
   },
   {
@@ -350,9 +304,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Ginásio & Saúde',
     defaultAmount: 34.9,
     defaultCycle: 'monthly',
-    brandBg: '#7C3AED',
-    brandFg: '#FFFFFF',
-    monogram: 'PMP',
+    logo: require('../../assets/brands/pump-fitness.png'),
     keywords: 'ginasio treino fitness',
   },
 
@@ -364,9 +316,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Telecomunicações',
     defaultAmount: 44.99,
     defaultCycle: 'monthly',
-    brandBg: '#0099A8',
-    brandFg: '#FFFFFF',
-    monogram: 'MEO',
+    logo: require('../../assets/brands/meo.png'),
     keywords: 'fibra internet telemovel tv altice',
   },
   {
@@ -376,9 +326,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Telecomunicações',
     defaultAmount: 44.99,
     defaultCycle: 'monthly',
-    brandBg: '#27272A',
-    brandFg: '#F59E0B',
-    monogram: 'NOS',
+    logo: require('../../assets/brands/nos.png'),
     keywords: 'fibra internet telemovel tv',
   },
   {
@@ -388,9 +336,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Telecomunicações',
     defaultAmount: 44.99,
     defaultCycle: 'monthly',
-    brandBg: '#E60000',
-    brandFg: '#FFFFFF',
-    monogram: 'VF',
+    logo: require('../../assets/brands/vodafone.png'),
     keywords: 'fibra internet telemovel tv',
   },
   {
@@ -400,9 +346,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Telecomunicações',
     defaultAmount: 10.0,
     defaultCycle: 'monthly',
-    brandBg: '#0055B8',
-    brandFg: '#FFFFFF',
-    monogram: 'DIGI',
+    logo: require('../../assets/brands/digi.png'),
     keywords: 'fibra internet telemovel low cost',
   },
   {
@@ -412,9 +356,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Telecomunicações',
     defaultAmount: 10.0,
     defaultCycle: 'monthly',
-    brandBg: '#7C3AED',
-    brandFg: '#FFFFFF',
-    monogram: 'WOO',
+    logo: require('../../assets/brands/woo.png'),
     keywords: 'telemovel net movel nos',
   },
   {
@@ -424,9 +366,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Telecomunicações',
     defaultAmount: 10.0,
     defaultCycle: 'monthly',
-    brandBg: '#F43F5E',
-    brandFg: '#FFFFFF',
-    monogram: 'AMG',
+    logo: require('../../assets/brands/amigo.png'),
     keywords: 'telemovel fibra vodafone',
   },
   {
@@ -436,9 +376,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Telecomunicações',
     defaultAmount: 10.0,
     defaultCycle: 'monthly',
-    brandBg: '#FACC15',
-    brandFg: '#18181B',
-    monogram: 'UZO',
+    logo: require('../../assets/brands/uzo.png'),
     keywords: 'telemovel fibra meo',
   },
 
@@ -450,9 +388,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Transportes',
     defaultAmount: 40.0,
     defaultCycle: 'monthly',
-    brandBg: '#0EA5E9',
-    brandFg: '#FFFFFF',
-    icon: 'bus',
+    logo: require('../../assets/brands/navegante.png'),
     keywords: 'lisboa metro carris fertagus comboio passe',
   },
   {
@@ -462,10 +398,8 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Transportes',
     defaultAmount: 40.0,
     defaultCycle: 'monthly',
-    brandBg: '#0284C7',
-    brandFg: '#FFFFFF',
-    icon: 'train',
-    keywords: 'porto metro stcp passe',
+    logo: require('../../assets/brands/andante.png'),
+    keywords: 'porto metro stcp passe anda',
   },
   {
     id: 'cp-passe-verde',
@@ -474,9 +408,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Transportes',
     defaultAmount: 20.0,
     defaultCycle: 'monthly',
-    brandBg: '#16A34A',
-    brandFg: '#FFFFFF',
-    monogram: 'CP',
+    logo: require('../../assets/brands/cp-passe-verde.png'),
     keywords: 'comboio portugal regional intercidades',
   },
   {
@@ -486,9 +418,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Transportes',
     defaultAmount: 1.25,
     defaultCycle: 'monthly',
-    brandBg: '#15803D',
-    brandFg: '#FFFFFF',
-    monogram: 'VV',
+    logo: require('../../assets/brands/via-verde.png'),
     keywords: 'portagens estacionamento carro autoestrada',
   },
   {
@@ -498,9 +428,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Transportes',
     defaultAmount: 4.99,
     defaultCycle: 'monthly',
-    brandBg: '#18181B',
-    brandFg: '#FACC15',
-    monogram: 'U1',
+    logo: require('../../assets/brands/uber-one.png'),
     keywords: 'uber eats viagens comida entrega',
   },
 
@@ -512,9 +440,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Subscrições Digitais',
     defaultAmount: 71.99,
     defaultCycle: 'annual',
-    brandBg: '#003791',
-    brandFg: '#FFFFFF',
-    monogram: 'PS+',
+    logo: require('../../assets/brands/ps-plus.png'),
     keywords: 'sony jogos ps5 ps4',
   },
   {
@@ -524,9 +450,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Subscrições Digitais',
     defaultAmount: 17.99,
     defaultCycle: 'monthly',
-    brandBg: '#107C10',
-    brandFg: '#FFFFFF',
-    icon: 'game-controller',
+    logo: require('../../assets/brands/xbox-game-pass.png'),
     keywords: 'microsoft jogos pc xbox',
   },
   {
@@ -536,9 +460,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Subscrições Digitais',
     defaultAmount: 19.99,
     defaultCycle: 'annual',
-    brandBg: '#E60012',
-    brandFg: '#FFFFFF',
-    monogram: 'NSO',
+    logo: require('../../assets/brands/nintendo-online.png'),
     keywords: 'nintendo switch jogos',
   },
   {
@@ -548,21 +470,17 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Outros',
     defaultAmount: 5.99,
     defaultCycle: 'monthly',
-    brandBg: '#FFC244',
-    brandFg: '#00A082',
-    monogram: 'GLV',
+    logo: require('../../assets/brands/glovo-prime.png'),
     keywords: 'entregas comida supermercado',
   },
   {
     id: 'seguro-saude',
-    name: 'Seguro de Saúde',
+    name: 'Seguro de Saúde (Médis)',
     group: 'Gaming & Outros',
     category: 'Ginásio & Saúde',
     defaultAmount: 35.0,
     defaultCycle: 'monthly',
-    brandBg: '#0D9488',
-    brandFg: '#FFFFFF',
-    icon: 'medkit',
+    logo: require('../../assets/brands/seguro-saude.png'),
     keywords: 'medis multicare fidelidade advancecare saude',
   },
   {
@@ -572,9 +490,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     category: 'Subscrições Digitais',
     defaultAmount: 59.88,
     defaultCycle: 'annual',
-    brandBg: '#4687FF',
-    brandFg: '#FFFFFF',
-    icon: 'shield-checkmark',
+    logo: require('../../assets/brands/nordvpn.png'),
     keywords: 'vpn privacidade seguranca',
   },
 ];
@@ -597,8 +513,8 @@ export const FEATURED_PRESET_IDS: string[] = [
   'google-ai-pro',
   'chatgpt-plus',
   'solinca',
-  'fitness-hut',
   'fitness-up',
+  'fitness-factory',
   'meo',
   'vodafone',
   'digi',

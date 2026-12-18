@@ -9,12 +9,16 @@ import {
   Text,
   View,
 } from 'react-native';
+import { CategoryBreakdownCard } from '../components/CategoryBreakdownCard';
 import { EmptyState } from '../components/EmptyState';
 import { SubscriptionCard } from '../components/SubscriptionCard';
 import { SummaryHeader } from '../components/SummaryHeader';
 import { useSubscriptions } from '../context/SubscriptionsContext';
-import { COLORS } from '../theme/colors';
-import { MONTH_NAMES_PT, type Subscription } from '../types/subscription';
+import {
+  MONTH_NAMES_EN,
+  MONTH_NAMES_PT,
+  type Subscription,
+} from '../types/subscription';
 import { isPaidForCurrentPeriod } from '../utils/dates';
 
 type ListTab = 'upcoming' | 'previous';
@@ -32,16 +36,23 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
     sortedSubscriptions,
     dueSoonSubscriptions,
     totals,
+    settings,
+    colors,
+    isDark,
+    t,
     isLoading,
     togglePaidCurrentPeriod,
     deleteSubscription,
+    updateSettings,
     loadSampleData,
   } = useSubscriptions();
 
   const [listTab, setListTab] = useState<ListTab>('upcoming');
 
   const now = new Date();
-  const currentMonthTitle = `${MONTH_NAMES_PT[now.getMonth()]} ${now.getFullYear()}`;
+  const monthNames =
+    settings.language === 'en' ? MONTH_NAMES_EN : MONTH_NAMES_PT;
+  const currentMonthTitle = `${monthNames[now.getMonth()]} ${now.getFullYear()}`;
 
   const { upcomingList, previousList } = useMemo(() => {
     const upcoming: Subscription[] = [];
@@ -60,53 +71,86 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
 
   const displayedList = listTab === 'upcoming' ? upcomingList : previousList;
 
+  const handleToggleTheme = () => {
+    void updateSettings({ themeMode: isDark ? 'light' : 'dark' });
+  };
+
   const handleDelete = (subscription: Subscription) => {
-    Alert.alert(
-      'Apagar mensalidade',
-      `Tens a certeza de que queres apagar "${subscription.name}"? Esta ação não pode ser anulada.`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Apagar',
-          style: 'destructive',
-          onPress: () => {
-            void deleteSubscription(subscription.id);
-          },
+    Alert.alert(t.deleteAlertTitle, t.deleteAlertBody(subscription.name), [
+      { text: t.cancel, style: 'cancel' },
+      {
+        text: t.delete,
+        style: 'destructive',
+        onPress: () => {
+          void deleteSubscription(subscription.id);
         },
-      ],
-    );
+      },
+    ]);
   };
 
   if (isLoading) {
     return (
-      <View style={styles.loadingWrap}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={styles.loadingText}>A carregar mensalidades...</Text>
+      <View
+        style={[styles.loadingWrap, { backgroundColor: colors.background }]}
+      >
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
+          {t.loadingSubscriptions}
+        </Text>
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
-      {/* Cabeçalho minimalista */}
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* Cabeçalho */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.headerTitle}>Mensalidades</Text>
-          <Text style={styles.headerSubtitle}>{currentMonthTitle}</Text>
+          <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>
+            {t.appTitle}
+          </Text>
+          <Text
+            style={[styles.headerSubtitle, { color: colors.textSecondary }]}
+          >
+            {currentMonthTitle}
+          </Text>
         </View>
 
-        <Pressable
-          onPress={onAddNew}
-          style={({ pressed }) => [
-            styles.addBtn,
-            pressed && { opacity: 0.85 },
-          ]}
-          accessibilityRole="button"
-          accessibilityLabel="Adicionar mensalidade"
-        >
-          <Ionicons name="add" size={20} color="#FFFFFF" />
-          <Text style={styles.addBtnText}>Nova</Text>
-        </Pressable>
+        <View style={styles.headerActions}>
+          <Pressable
+            onPress={handleToggleTheme}
+            style={({ pressed }) => [
+              styles.themeToggleBtn,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+              },
+              pressed && { opacity: 0.75 },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={isDark ? t.themeLight : t.themeDark}
+          >
+            <Ionicons
+              name={isDark ? 'sunny-outline' : 'moon-outline'}
+              size={19}
+              color={isDark ? colors.warning : colors.primary}
+            />
+          </Pressable>
+
+          <Pressable
+            onPress={onAddNew}
+            style={({ pressed }) => [
+              styles.addBtn,
+              { backgroundColor: colors.primary },
+              pressed && { opacity: 0.85 },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={t.newSubscription}
+          >
+            <Ionicons name="add" size={20} color="#FFFFFF" />
+            <Text style={styles.addBtnText}>{t.btnNew}</Text>
+          </Pressable>
+        </View>
       </View>
 
       <FlatList
@@ -118,17 +162,27 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
           <>
             <SummaryHeader
               totals={totals}
-              totalCount={sortedSubscriptions.length}
+              unpaidCount={upcomingList.length}
               dueSoonSubscriptions={dueSoonSubscriptions}
             />
 
             {sortedSubscriptions.length > 0 && (
-              <View style={styles.tabsContainer}>
+              <View
+                style={[
+                  styles.tabsContainer,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
                 <Pressable
                   onPress={() => setListTab('upcoming')}
                   style={[
                     styles.tabPill,
-                    listTab === 'upcoming' && styles.tabPillActive,
+                    listTab === 'upcoming' && {
+                      backgroundColor: colors.primary,
+                    },
                   ]}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: listTab === 'upcoming' }}
@@ -136,21 +190,37 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                   <Text
                     style={[
                       styles.tabPillText,
-                      listTab === 'upcoming' && styles.tabPillTextActive,
+                      {
+                        color:
+                          listTab === 'upcoming'
+                            ? '#FFFFFF'
+                            : colors.textSecondary,
+                      },
+                      listTab === 'upcoming' && { fontWeight: '700' },
                     ]}
                   >
-                    Por vir
+                    {t.tabUpcoming}
                   </Text>
                   <View
                     style={[
                       styles.tabCountBadge,
-                      listTab === 'upcoming' && styles.tabCountBadgeActive,
+                      {
+                        backgroundColor:
+                          listTab === 'upcoming'
+                            ? 'rgba(255, 255, 255, 0.22)'
+                            : colors.surfaceElevated,
+                      },
                     ]}
                   >
                     <Text
                       style={[
                         styles.tabCountText,
-                        listTab === 'upcoming' && styles.tabCountTextActive,
+                        {
+                          color:
+                            listTab === 'upcoming'
+                              ? '#FFFFFF'
+                              : colors.textSecondary,
+                        },
                       ]}
                     >
                       {upcomingList.length}
@@ -162,7 +232,9 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                   onPress={() => setListTab('previous')}
                   style={[
                     styles.tabPill,
-                    listTab === 'previous' && styles.tabPillActive,
+                    listTab === 'previous' && {
+                      backgroundColor: colors.primary,
+                    },
                   ]}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: listTab === 'previous' }}
@@ -170,21 +242,37 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                   <Text
                     style={[
                       styles.tabPillText,
-                      listTab === 'previous' && styles.tabPillTextActive,
+                      {
+                        color:
+                          listTab === 'previous'
+                            ? '#FFFFFF'
+                            : colors.textSecondary,
+                      },
+                      listTab === 'previous' && { fontWeight: '700' },
                     ]}
                   >
-                    Anteriores
+                    {t.tabPrevious}
                   </Text>
                   <View
                     style={[
                       styles.tabCountBadge,
-                      listTab === 'previous' && styles.tabCountBadgeActive,
+                      {
+                        backgroundColor:
+                          listTab === 'previous'
+                            ? 'rgba(255, 255, 255, 0.22)'
+                            : colors.surfaceElevated,
+                      },
                     ]}
                   >
                     <Text
                       style={[
                         styles.tabCountText,
-                        listTab === 'previous' && styles.tabCountTextActive,
+                        {
+                          color:
+                            listTab === 'previous'
+                              ? '#FFFFFF'
+                              : colors.textSecondary,
+                        },
                       ]}
                     >
                       {previousList.length}
@@ -208,53 +296,100 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
         ListEmptyComponent={
           sortedSubscriptions.length === 0 ? (
             <EmptyState
-              isFiltered={false}
               onAddNew={onAddNew}
               onLoadSamples={() => {
                 void loadSampleData();
               }}
             />
           ) : listTab === 'upcoming' ? (
-            <View style={styles.tabEmptyCard}>
-              <View style={styles.allPaidIcon}>
+            <View
+              style={[
+                styles.tabEmptyCard,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <View
+                style={[
+                  styles.allPaidIcon,
+                  { backgroundColor: colors.successSoft },
+                ]}
+              >
                 <Ionicons
                   name="checkmark-done-outline"
                   size={28}
-                  color={COLORS.success}
+                  color={colors.success}
                 />
               </View>
-              <Text style={styles.tabEmptyTitle}>Tudo pago este mês!</Text>
-              <Text style={styles.tabEmptySub}>
-                Todas as tuas mensalidades estão na aba &quot;Anteriores&quot;.
+              <Text
+                style={[styles.tabEmptyTitle, { color: colors.textPrimary }]}
+              >
+                {t.allPaidTitle}
+              </Text>
+              <Text
+                style={[styles.tabEmptySub, { color: colors.textSecondary }]}
+              >
+                {t.allPaidSub}
               </Text>
               <Pressable
                 onPress={() => setListTab('previous')}
                 style={({ pressed }) => [
                   styles.switchTabBtn,
+                  {
+                    backgroundColor: colors.surfaceElevated,
+                    borderColor: colors.border,
+                  },
                   pressed && { opacity: 0.8 },
                 ]}
               >
-                <Text style={styles.switchTabBtnText}>Ver anteriores</Text>
+                <Text
+                  style={[
+                    styles.switchTabBtnText,
+                    { color: colors.textPrimary },
+                  ]}
+                >
+                  {t.viewPrevious}
+                </Text>
               </Pressable>
             </View>
           ) : (
-            <View style={styles.tabEmptyCard}>
-              <View style={styles.neutralIcon}>
+            <View
+              style={[
+                styles.tabEmptyCard,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <View
+                style={[
+                  styles.neutralIcon,
+                  { backgroundColor: colors.surfaceElevated },
+                ]}
+              >
                 <Ionicons
                   name="time-outline"
                   size={26}
-                  color={COLORS.textSecondary}
+                  color={colors.textSecondary}
                 />
               </View>
-              <Text style={styles.tabEmptyTitle}>
-                Sem pagamentos concluídos
+              <Text
+                style={[styles.tabEmptyTitle, { color: colors.textPrimary }]}
+              >
+                {t.noPreviousTitle}
               </Text>
-              <Text style={styles.tabEmptySub}>
-                Quando marcares uma subscrição como paga em &quot;Por vir&quot;,
-                ela passa automaticamente para aqui.
+              <Text
+                style={[styles.tabEmptySub, { color: colors.textSecondary }]}
+              >
+                {t.noPreviousSub}
               </Text>
             </View>
           )
+        }
+        ListFooterComponent={
+          sortedSubscriptions.length > 0 ? (
+            <CategoryBreakdownCard
+              subscriptions={sortedSubscriptions}
+              monthlyTotal={totals.monthlyTotal}
+            />
+          ) : undefined
         }
       />
     </View>
@@ -264,17 +399,14 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
   },
   loadingWrap: {
     flex: 1,
-    backgroundColor: COLORS.background,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 12,
   },
   loadingText: {
-    color: COLORS.textSecondary,
     fontSize: 14,
   },
   header: {
@@ -286,21 +418,31 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
   },
   headerTitle: {
-    color: COLORS.textPrimary,
     fontSize: 27,
     fontWeight: '800',
     letterSpacing: -0.6,
   },
   headerSubtitle: {
-    color: COLORS.textSecondary,
     fontSize: 13,
     marginTop: 2,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  themeToggleBtn: {
+    width: 39,
+    height: 39,
+    borderRadius: 13,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: COLORS.primary,
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 13,
@@ -316,11 +458,9 @@ const styles = StyleSheet.create({
   },
   tabsContainer: {
     flexDirection: 'row',
-    backgroundColor: COLORS.surface,
     borderRadius: 15,
     padding: 4,
     borderWidth: 1,
-    borderColor: COLORS.border,
     marginBottom: 14,
   },
   tabPill: {
@@ -332,51 +472,32 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 11,
   },
-  tabPillActive: {
-    backgroundColor: COLORS.primary,
-  },
   tabPillText: {
-    color: COLORS.textSecondary,
     fontSize: 14,
     fontWeight: '600',
-  },
-  tabPillTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '700',
   },
   tabCountBadge: {
     minWidth: 22,
     height: 20,
     paddingHorizontal: 6,
     borderRadius: 999,
-    backgroundColor: COLORS.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tabCountBadgeActive: {
-    backgroundColor: 'rgba(255, 255, 255, 0.22)',
-  },
   tabCountText: {
-    color: COLORS.textSecondary,
     fontSize: 11,
     fontWeight: '700',
   },
-  tabCountTextActive: {
-    color: '#FFFFFF',
-  },
   tabEmptyCard: {
     alignItems: 'center',
-    backgroundColor: COLORS.surface,
     borderRadius: 20,
     padding: 28,
     borderWidth: 1,
-    borderColor: COLORS.border,
   },
   allPaidIcon: {
     width: 54,
     height: 54,
     borderRadius: 27,
-    backgroundColor: COLORS.successSoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
@@ -385,19 +506,16 @@ const styles = StyleSheet.create({
     width: 54,
     height: 54,
     borderRadius: 27,
-    backgroundColor: COLORS.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
   },
   tabEmptyTitle: {
-    color: COLORS.textPrimary,
     fontSize: 16,
     fontWeight: '700',
     textAlign: 'center',
   },
   tabEmptySub: {
-    color: COLORS.textSecondary,
     fontSize: 13,
     lineHeight: 19,
     textAlign: 'center',
@@ -408,12 +526,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 12,
-    backgroundColor: COLORS.surfaceElevated,
     borderWidth: 1,
-    borderColor: COLORS.border,
   },
   switchTabBtnText: {
-    color: COLORS.textPrimary,
     fontSize: 13,
     fontWeight: '600',
   },

@@ -16,17 +16,20 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PresetPickerModal } from '../components/PresetPickerModal';
 import { ServiceAvatar } from '../components/ServiceAvatar';
+import { useSubscriptions } from '../context/SubscriptionsContext';
 import {
   FEATURED_PRESET_IDS,
   getPresetById,
   SUBSCRIPTION_PRESETS,
   type SubscriptionPreset,
 } from '../data/presets';
+import { translatePaymentMethod } from '../i18n/translations';
 import { pickCustomSubscriptionImage } from '../services/imagePicker';
-import { CATEGORY_META, COLORS, STATUS_META } from '../theme/colors';
+import { CATEGORY_META, STATUS_META } from '../theme/colors';
 import {
   type BillingCycle,
   CATEGORIES,
+  MONTH_SHORT_EN,
   MONTH_SHORT_PT,
   PAYMENT_METHOD_PRESETS,
   STATUSES,
@@ -56,6 +59,8 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
   onSave,
   onDelete,
 }) => {
+  const { colors, settings, t } = useSubscriptions();
+
   const [name, setName] = useState('');
   const [amountText, setAmountText] = useState('');
   const [billingCycle, setBillingCycle] = useState<BillingCycle>('monthly');
@@ -75,6 +80,9 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
   const [presetModalVisible, setPresetModalVisible] = useState(false);
   const [pickingImage, setPickingImage] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  const monthShorts =
+    settings.language === 'en' ? MONTH_SHORT_EN : MONTH_SHORT_PT;
 
   useEffect(() => {
     if (!visible) {
@@ -136,15 +144,9 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
     try {
       const res = await pickCustomSubscriptionImage();
       if (res.status === 'permission_denied') {
-        Alert.alert(
-          'Permissão necessária',
-          'Ativa o acesso às Fotos nas Definições do iPhone para adicionares uma imagem personalizada.',
-        );
+        Alert.alert(t.photoPermTitle, t.photoPermBody);
       } else if (res.status === 'error') {
-        Alert.alert(
-          'Erro ao carregar imagem',
-          'Não foi possível processar a imagem selecionada. Tenta escolher outra foto.',
-        );
+        Alert.alert(t.photoErrTitle, t.photoErrBody);
       } else if (res.status === 'ok' && res.dataUri) {
         setCustomImage(res.dataUri);
       }
@@ -164,25 +166,19 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
   const handleSubmit = async () => {
     const trimmedName = name.trim();
     if (!trimmedName) {
-      Alert.alert('Campo obrigatório', 'Indica o nome do serviço.');
+      Alert.alert(t.validationRequiredTitle, t.validationNameRequired);
       return;
     }
 
     const amount = parseEuroInput(amountText);
     if (!Number.isFinite(amount) || amount <= 0) {
-      Alert.alert(
-        'Valor inválido',
-        'Introduz um valor em euros superior a 0 (ex: 9,99).',
-      );
+      Alert.alert(t.validationAmountTitle, t.validationAmountInvalid);
       return;
     }
 
     const parsedDay = Number.parseInt(billingDayText.trim(), 10);
     if (!Number.isFinite(parsedDay) || parsedDay < 1 || parsedDay > 31) {
-      Alert.alert(
-        'Dia de débito inválido',
-        'Escolhe um dia do mês entre 1 e 31.',
-      );
+      Alert.alert(t.validationDayTitle, t.validationDayInvalid);
       return;
     }
 
@@ -212,10 +208,7 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
       }
       onClose();
     } catch {
-      Alert.alert(
-        'Erro ao guardar',
-        'Não foi possível guardar a mensalidade. Tenta novamente.',
-      );
+      Alert.alert(t.saveErrorTitle, t.saveErrorBody);
     } finally {
       setSaving(false);
     }
@@ -226,12 +219,12 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
       return;
     }
     Alert.alert(
-      'Apagar mensalidade',
-      `Tens a certeza de que queres apagar "${editingSubscription.name}"?`,
+      t.deleteAlertTitle,
+      t.deleteAlertBody(editingSubscription.name),
       [
-        { text: 'Cancelar', style: 'cancel' },
+        { text: t.cancel, style: 'cancel' },
         {
-          text: 'Apagar',
+          text: t.delete,
           style: 'destructive',
           onPress: async () => {
             await onDelete(editingSubscription);
@@ -249,19 +242,26 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+      <SafeAreaView
+        style={[styles.safeArea, { backgroundColor: colors.background }]}
+        edges={['top', 'bottom']}
+      >
         <KeyboardAvoidingView
           style={styles.flex}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           {/* Cabeçalho */}
-          <View style={styles.header}>
+          <View
+            style={[styles.header, { borderBottomColor: colors.borderSubtle }]}
+          >
             <Pressable onPress={onClose} hitSlop={8}>
-              <Text style={styles.cancelText}>Cancelar</Text>
+              <Text style={[styles.cancelText, { color: colors.textSecondary }]}>
+                {t.cancel}
+              </Text>
             </Pressable>
 
-            <Text style={styles.headerTitle}>
-              {editingSubscription ? 'Editar mensalidade' : 'Nova mensalidade'}
+            <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>
+              {editingSubscription ? t.editSubscription : t.newSubscription}
             </Text>
 
             <Pressable
@@ -270,8 +270,8 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
               hitSlop={8}
               style={({ pressed }) => [pressed && { opacity: 0.7 }]}
             >
-              <Text style={styles.saveHeaderText}>
-                {saving ? '...' : 'Guardar'}
+              <Text style={[styles.saveHeaderText, { color: colors.primary }]}>
+                {saving ? '...' : t.save}
               </Text>
             </Pressable>
           </View>
@@ -285,19 +285,27 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
             {/* Seletor rápido de serviços populares */}
             <View style={styles.fieldGroup}>
               <View style={styles.labelRow}>
-                <Text style={styles.label}>Serviços populares</Text>
+                <Text style={[styles.label, { color: colors.textSecondary }]}>
+                  {t.popularServices}
+                </Text>
                 <Pressable
                   onPress={() => setPresetModalVisible(true)}
                   hitSlop={6}
-                  style={styles.seeAllBtn}
+                  style={[
+                    styles.seeAllBtn,
+                    {
+                      backgroundColor: colors.primarySoft,
+                      borderColor: colors.primaryBorder,
+                    },
+                  ]}
                 >
                   <Ionicons
                     name="search-outline"
                     size={13}
-                    color={COLORS.primary}
+                    color={colors.primary}
                   />
-                  <Text style={styles.seeAllText}>
-                    Ver todos ({SUBSCRIPTION_PRESETS.length})
+                  <Text style={[styles.seeAllText, { color: colors.primary }]}>
+                    {t.seeAllCount(SUBSCRIPTION_PRESETS.length)}
                   </Text>
                 </Pressable>
               </View>
@@ -312,23 +320,38 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
                   onPress={handleSwitchToCustom}
                   style={[
                     styles.presetPill,
-                    !presetId && styles.presetPillSelected,
+                    {
+                      backgroundColor: !presetId
+                        ? colors.primarySoft
+                        : colors.surface,
+                      borderColor: !presetId ? colors.primary : colors.border,
+                    },
                   ]}
                 >
-                  <View style={styles.customDotIcon}>
+                  <View
+                    style={[
+                      styles.customDotIcon,
+                      { backgroundColor: colors.surfaceElevated },
+                    ]}
+                  >
                     <Ionicons
                       name="create-outline"
                       size={14}
-                      color={!presetId ? '#FFFFFF' : COLORS.textSecondary}
+                      color={!presetId ? colors.primary : colors.textSecondary}
                     />
                   </View>
                   <Text
                     style={[
                       styles.presetPillText,
-                      !presetId && styles.presetPillTextSelected,
+                      {
+                        color: !presetId
+                          ? colors.textPrimary
+                          : colors.textSecondary,
+                      },
+                      !presetId && { fontWeight: '700' },
                     ]}
                   >
-                    Personalizada
+                    {t.customOption}
                   </Text>
                 </Pressable>
 
@@ -340,18 +363,31 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
                       onPress={() => handleApplyPreset(preset)}
                       style={[
                         styles.presetPill,
-                        selected && styles.presetPillSelected,
+                        {
+                          backgroundColor: selected
+                            ? colors.primarySoft
+                            : colors.surface,
+                          borderColor: selected
+                            ? colors.primary
+                            : colors.border,
+                        },
                       ]}
                     >
                       <ServiceAvatar
                         category={preset.category}
                         presetId={preset.id}
                         size={24}
+                        colors={colors}
                       />
                       <Text
                         style={[
                           styles.presetPillText,
-                          selected && styles.presetPillTextSelected,
+                          {
+                            color: selected
+                              ? colors.textPrimary
+                              : colors.textSecondary,
+                          },
+                          selected && { fontWeight: '700' },
                         ]}
                       >
                         {preset.name}
@@ -362,27 +398,40 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
               </ScrollView>
             </View>
 
-            {/* Identidade visual: Foto personalizada ou ícone da marca */}
-            <View style={styles.avatarCard}>
+            {/* Identidade visual: Foto personalizada ou logótipo oficial */}
+            <View
+              style={[
+                styles.avatarCard,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
               <ServiceAvatar
                 category={category}
                 presetId={presetId}
                 customImage={customImage}
                 size={56}
+                colors={colors}
               />
 
               <View style={styles.avatarInfo}>
-                <Text style={styles.avatarTitle}>
+                <Text
+                  style={[styles.avatarTitle, { color: colors.textPrimary }]}
+                >
                   {customImage
-                    ? 'Foto personalizada ativa'
+                    ? t.customPhotoActive
                     : presetId
-                      ? 'Ícone da marca selecionado'
-                      : 'Foto ou ícone personalizado'}
+                      ? t.brandLogoSelected
+                      : t.customPhotoPromptTitle}
                 </Text>
-                <Text style={styles.avatarSubtitle}>
+                <Text
+                  style={[
+                    styles.avatarSubtitle,
+                    { color: colors.textSecondary },
+                  ]}
+                >
                   {customImage
-                    ? 'Incluída automaticamente nos backups JSON'
-                    : 'Podes escolher uma foto da tua galeria'}
+                    ? t.customPhotoBackupHint
+                    : t.customPhotoPickHint}
                 </Text>
 
                 <View style={styles.avatarActions}>
@@ -391,20 +440,29 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
                     disabled={pickingImage}
                     style={({ pressed }) => [
                       styles.photoBtn,
+                      {
+                        backgroundColor: colors.surfaceElevated,
+                        borderColor: colors.border,
+                      },
                       (pressed || pickingImage) && { opacity: 0.8 },
                     ]}
                   >
                     <Ionicons
                       name="image-outline"
                       size={14}
-                      color={COLORS.textPrimary}
+                      color={colors.textPrimary}
                     />
-                    <Text style={styles.photoBtnText}>
+                    <Text
+                      style={[
+                        styles.photoBtnText,
+                        { color: colors.textPrimary },
+                      ]}
+                    >
                       {pickingImage
-                        ? 'A carregar...'
+                        ? t.loadingPhoto
                         : customImage
-                          ? 'Trocar foto'
-                          : 'Adicionar foto'}
+                          ? t.changePhoto
+                          : t.addPhoto}
                     </Text>
                   </Pressable>
 
@@ -413,15 +471,26 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
                       onPress={() => setCustomImage(undefined)}
                       style={({ pressed }) => [
                         styles.removePhotoBtn,
+                        {
+                          backgroundColor: colors.dangerSoft,
+                          borderColor: colors.dangerBorder,
+                        },
                         pressed && { opacity: 0.8 },
                       ]}
                     >
                       <Ionicons
                         name="trash-outline"
                         size={14}
-                        color={COLORS.danger}
+                        color={colors.danger}
                       />
-                      <Text style={styles.removePhotoText}>Remover</Text>
+                      <Text
+                        style={[
+                          styles.removePhotoText,
+                          { color: colors.danger },
+                        ]}
+                      >
+                        {t.removePhoto}
+                      </Text>
                     </Pressable>
                   )}
                 </View>
@@ -430,13 +499,22 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
 
             {/* Nome do serviço */}
             <View style={styles.fieldGroup}>
-              <Text style={styles.label}>Nome do serviço *</Text>
+              <Text style={[styles.label, { color: colors.textSecondary }]}>
+                {t.serviceNameLabel}
+              </Text>
               <TextInput
                 value={name}
                 onChangeText={setName}
-                placeholder="Ex: Netflix, MEO, Ginásio local..."
-                placeholderTextColor={COLORS.textMuted}
-                style={styles.input}
+                placeholder={t.serviceNamePlaceholder}
+                placeholderTextColor={colors.textMuted}
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                    color: colors.textPrimary,
+                  },
+                ]}
                 returnKeyType="next"
               />
             </View>
@@ -444,68 +522,104 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
             {/* Valor e Dia */}
             <View style={styles.rowTwoCols}>
               <View style={[styles.fieldGroup, styles.flex]}>
-                <Text style={styles.label}>Valor (€) *</Text>
-                <View style={styles.euroInputWrap}>
+                <Text style={[styles.label, { color: colors.textSecondary }]}>
+                  {t.amountLabel}
+                </Text>
+                <View
+                  style={[
+                    styles.euroInputWrap,
+                    {
+                      backgroundColor: colors.surface,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                >
                   <TextInput
                     value={amountText}
                     onChangeText={setAmountText}
                     placeholder="0,00"
-                    placeholderTextColor={COLORS.textMuted}
+                    placeholderTextColor={colors.textMuted}
                     keyboardType="decimal-pad"
-                    style={styles.euroInput}
+                    style={[styles.euroInput, { color: colors.textPrimary }]}
                   />
-                  <Text style={styles.euroSuffix}>€</Text>
+                  <Text
+                    style={[styles.euroSuffix, { color: colors.textSecondary }]}
+                  >
+                    €
+                  </Text>
                 </View>
               </View>
 
               <View style={[styles.fieldGroup, styles.dayCol]}>
-                <Text style={styles.label}>Dia débito *</Text>
+                <Text style={[styles.label, { color: colors.textSecondary }]}>
+                  {t.billingDayLabel}
+                </Text>
                 <TextInput
                   value={billingDayText}
                   onChangeText={(val) =>
                     setBillingDayText(val.replace(/[^0-9]/g, '').slice(0, 2))
                   }
                   placeholder="1-31"
-                  placeholderTextColor={COLORS.textMuted}
+                  placeholderTextColor={colors.textMuted}
                   keyboardType="number-pad"
-                  style={[styles.input, styles.centeredInput]}
+                  style={[
+                    styles.input,
+                    styles.centeredInput,
+                    {
+                      backgroundColor: colors.surface,
+                      borderColor: colors.border,
+                      color: colors.textPrimary,
+                    },
+                  ]}
                   maxLength={2}
                 />
               </View>
             </View>
 
             {hasValidAmount && (
-              <Text style={styles.livePreview}>
+              <Text style={[styles.livePreview, { color: colors.info }]}>
                 {billingCycle === 'annual'
-                  ? `Equivale a ${formatEuro(parsedAmount / 12)} por mês`
-                  : `Equivale a ${formatEuro(parsedAmount * 12)} por ano`}
+                  ? t.equivPerMonth(formatEuro(parsedAmount / 12))
+                  : t.equivPerYear(formatEuro(parsedAmount * 12))}
               </Text>
             )}
 
             {showShortMonthHint && (
-              <View style={styles.dayHintBox}>
+              <View
+                style={[
+                  styles.dayHintBox,
+                  { backgroundColor: colors.infoSoft },
+                ]}
+              >
                 <Ionicons
                   name="information-circle-outline"
                   size={16}
-                  color={COLORS.info}
+                  color={colors.info}
                 />
-                <Text style={styles.dayHintText}>
-                  Em meses com menos de {parsedDayPreview} dias (ex.: fevereiro
-                  ou abril), o pagamento ajusta automaticamente para o último
-                  dia do mês (28/29 ou 30), mantendo o dia {parsedDayPreview}{' '}
-                  nos restantes meses.
+                <Text style={[styles.dayHintText, { color: colors.infoText }]}>
+                  {t.shortMonthDayHint(parsedDayPreview)}
                 </Text>
               </View>
             )}
 
             {/* Ciclo de faturação */}
             <View style={styles.fieldGroup}>
-              <Text style={styles.label}>Ciclo de faturação</Text>
-              <View style={styles.segmented}>
+              <Text style={[styles.label, { color: colors.textSecondary }]}>
+                {t.billingCycleLabel}
+              </Text>
+              <View
+                style={[
+                  styles.segmented,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
                 {(
                   [
-                    { value: 'monthly', label: 'Mensal' },
-                    { value: 'annual', label: 'Anual' },
+                    { value: 'monthly', label: t.cycleMonthly },
+                    { value: 'annual', label: t.cycleAnnual },
                   ] as const
                 ).map((option) => {
                   const selected = billingCycle === option.value;
@@ -515,13 +629,16 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
                       onPress={() => setBillingCycle(option.value)}
                       style={[
                         styles.segmentBtn,
-                        selected && styles.segmentBtnSelected,
+                        selected && { backgroundColor: colors.primary },
                       ]}
                     >
                       <Text
                         style={[
                           styles.segmentText,
-                          selected && styles.segmentTextSelected,
+                          {
+                            color: selected ? '#FFFFFF' : colors.textSecondary,
+                          },
+                          selected && { fontWeight: '700' },
                         ]}
                       >
                         {option.label}
@@ -535,9 +652,11 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
             {/* Mês de débito (apenas quando Anual) */}
             {billingCycle === 'annual' && (
               <View style={styles.fieldGroup}>
-                <Text style={styles.label}>Mês da renovação anual</Text>
+                <Text style={[styles.label, { color: colors.textSecondary }]}>
+                  {t.annualMonthLabel}
+                </Text>
                 <View style={styles.monthGrid}>
-                  {MONTH_SHORT_PT.map((shortName, idx) => {
+                  {monthShorts.map((shortName, idx) => {
                     const monthNum = idx + 1;
                     const selected = billingMonth === monthNum;
                     return (
@@ -546,13 +665,24 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
                         onPress={() => setBillingMonth(monthNum)}
                         style={[
                           styles.monthChip,
-                          selected && styles.monthChipSelected,
+                          {
+                            backgroundColor: selected
+                              ? colors.primarySoft
+                              : colors.surface,
+                            borderColor: selected
+                              ? colors.primary
+                              : colors.border,
+                          },
                         ]}
                       >
                         <Text
                           style={[
                             styles.monthChipText,
-                            selected && styles.monthChipTextSelected,
+                            {
+                              color: selected
+                                ? colors.textPrimary
+                                : colors.textSecondary,
+                            },
                           ]}
                         >
                           {shortName.toUpperCase()}
@@ -566,7 +696,9 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
 
             {/* Categoria */}
             <View style={styles.fieldGroup}>
-              <Text style={styles.label}>Categoria</Text>
+              <Text style={[styles.label, { color: colors.textSecondary }]}>
+                {t.categoryLabel}
+              </Text>
               <View style={styles.chipsWrap}>
                 {CATEGORIES.map((cat) => {
                   const selected = category === cat;
@@ -577,24 +709,28 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
                       onPress={() => setCategory(cat)}
                       style={[
                         styles.choiceChip,
-                        selected && {
-                          backgroundColor: meta.bg,
-                          borderColor: meta.color,
+                        {
+                          backgroundColor: selected ? meta.bg : colors.surface,
+                          borderColor: selected ? meta.color : colors.border,
                         },
                       ]}
                     >
                       <Ionicons
                         name={meta.icon}
                         size={15}
-                        color={selected ? meta.color : COLORS.textSecondary}
+                        color={selected ? meta.color : colors.textSecondary}
                       />
                       <Text
                         style={[
                           styles.choiceChipText,
-                          selected && { color: COLORS.textPrimary },
+                          {
+                            color: selected
+                              ? colors.textPrimary
+                              : colors.textSecondary,
+                          },
                         ]}
                       >
-                        {cat}
+                        {t.categories[cat]}
                       </Text>
                     </Pressable>
                   );
@@ -604,7 +740,9 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
 
             {/* Método de pagamento */}
             <View style={styles.fieldGroup}>
-              <Text style={styles.label}>Método de pagamento</Text>
+              <Text style={[styles.label, { color: colors.textSecondary }]}>
+                {t.paymentMethodLabel}
+              </Text>
               <View style={styles.chipsWrap}>
                 {PAYMENT_METHOD_PRESETS.map((method) => {
                   const selected = paymentMethod === method;
@@ -614,16 +752,27 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
                       onPress={() => setPaymentMethod(method)}
                       style={[
                         styles.choiceChip,
-                        selected && styles.choiceChipPrimary,
+                        {
+                          backgroundColor: selected
+                            ? colors.primarySoft
+                            : colors.surface,
+                          borderColor: selected
+                            ? colors.primary
+                            : colors.border,
+                        },
                       ]}
                     >
                       <Text
                         style={[
                           styles.choiceChipText,
-                          selected && styles.choiceChipTextActive,
+                          {
+                            color: selected
+                              ? colors.textPrimary
+                              : colors.textSecondary,
+                          },
                         ]}
                       >
-                        {method}
+                        {translatePaymentMethod(method, t)}
                       </Text>
                     </Pressable>
                   );
@@ -632,15 +781,25 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
               <TextInput
                 value={paymentMethod}
                 onChangeText={setPaymentMethod}
-                placeholder="Ou escreve outro método (ex: Cartão Revolut)"
-                placeholderTextColor={COLORS.textMuted}
-                style={[styles.input, styles.methodInput]}
+                placeholder={t.paymentMethodPlaceholder}
+                placeholderTextColor={colors.textMuted}
+                style={[
+                  styles.input,
+                  styles.methodInput,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                    color: colors.textPrimary,
+                  },
+                ]}
               />
             </View>
 
             {/* Estado */}
             <View style={styles.fieldGroup}>
-              <Text style={styles.label}>Estado</Text>
+              <Text style={[styles.label, { color: colors.textSecondary }]}>
+                {t.statusLabel}
+              </Text>
               <View style={styles.chipsWrap}>
                 {STATUSES.map((st) => {
                   const selected = status === st;
@@ -651,24 +810,26 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
                       onPress={() => setStatus(st)}
                       style={[
                         styles.choiceChip,
-                        selected && {
-                          backgroundColor: meta.bg,
-                          borderColor: meta.color,
+                        {
+                          backgroundColor: selected ? meta.bg : colors.surface,
+                          borderColor: selected ? meta.color : colors.border,
                         },
                       ]}
                     >
                       <Ionicons
                         name={meta.icon}
                         size={15}
-                        color={selected ? meta.color : COLORS.textSecondary}
+                        color={selected ? meta.color : colors.textSecondary}
                       />
                       <Text
                         style={[
                           styles.choiceChipText,
-                          selected && { color: meta.color },
+                          {
+                            color: selected ? meta.color : colors.textSecondary,
+                          },
                         ]}
                       >
-                        {st}
+                        {t.statuses[st]}
                       </Text>
                     </Pressable>
                   );
@@ -678,16 +839,26 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
 
             {/* Notas opcionais */}
             <View style={styles.fieldGroup}>
-              <Text style={styles.label}>Notas opcionais</Text>
+              <Text style={[styles.label, { color: colors.textSecondary }]}>
+                {t.notesLabel}
+              </Text>
               <TextInput
                 value={notes}
                 onChangeText={setNotes}
-                placeholder="Ex: Fim da fidelização, conta partilhada, plano atual..."
-                placeholderTextColor={COLORS.textMuted}
+                placeholder={t.notesPlaceholder}
+                placeholderTextColor={colors.textMuted}
                 multiline
                 numberOfLines={3}
                 textAlignVertical="top"
-                style={[styles.input, styles.notesInput]}
+                style={[
+                  styles.input,
+                  styles.notesInput,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                    color: colors.textPrimary,
+                  },
+                ]}
               />
             </View>
 
@@ -697,6 +868,7 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
               disabled={saving}
               style={({ pressed }) => [
                 styles.submitBtn,
+                { backgroundColor: colors.primary },
                 (pressed || saving) && { opacity: 0.85 },
               ]}
             >
@@ -707,10 +879,10 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
               />
               <Text style={styles.submitBtnText}>
                 {saving
-                  ? 'A guardar...'
+                  ? t.saving
                   : editingSubscription
-                    ? 'Guardar alterações'
-                    : 'Adicionar mensalidade'}
+                    ? t.saveChangesBtn
+                    : t.addSubscriptionBtn}
               </Text>
             </Pressable>
 
@@ -719,16 +891,22 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
                 onPress={handleConfirmDelete}
                 style={({ pressed }) => [
                   styles.deleteFullBtn,
+                  {
+                    backgroundColor: colors.dangerSoft,
+                    borderColor: colors.dangerBorder,
+                  },
                   pressed && { opacity: 0.8 },
                 ]}
               >
                 <Ionicons
                   name="trash-outline"
                   size={18}
-                  color={COLORS.danger}
+                  color={colors.danger}
                 />
-                <Text style={styles.deleteFullBtnText}>
-                  Apagar esta mensalidade
+                <Text
+                  style={[styles.deleteFullBtnText, { color: colors.danger }]}
+                >
+                  {t.deleteThisSubscriptionBtn}
                 </Text>
               </Pressable>
             )}
@@ -750,7 +928,6 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.background,
   },
   flex: {
     flex: 1,
@@ -762,20 +939,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 15,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.borderSubtle,
   },
   cancelText: {
-    color: COLORS.textSecondary,
     fontSize: 15,
     fontWeight: '600',
   },
   headerTitle: {
-    color: COLORS.textPrimary,
     fontSize: 17,
     fontWeight: '700',
   },
   saveHeaderText: {
-    color: COLORS.primary,
     fontSize: 15,
     fontWeight: '700',
   },
@@ -793,7 +966,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   label: {
-    color: COLORS.textSecondary,
     fontSize: 13,
     fontWeight: '600',
   },
@@ -804,12 +976,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: COLORS.primarySoft,
     borderWidth: 1,
-    borderColor: COLORS.primaryBorder,
   },
   seeAllText: {
-    color: COLORS.primary,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -827,30 +996,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 8,
     borderRadius: 13,
-    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  presetPillSelected: {
-    backgroundColor: COLORS.primarySoft,
-    borderColor: COLORS.primary,
   },
   customDotIcon: {
     width: 24,
     height: 24,
     borderRadius: 8,
-    backgroundColor: COLORS.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',
   },
   presetPillText: {
-    color: COLORS.textSecondary,
     fontSize: 13,
     fontWeight: '600',
-  },
-  presetPillTextSelected: {
-    color: COLORS.textPrimary,
-    fontWeight: '700',
   },
   avatarCard: {
     flexDirection: 'row',
@@ -858,21 +1015,17 @@ const styles = StyleSheet.create({
     gap: 14,
     padding: 14,
     borderRadius: 16,
-    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
   },
   avatarInfo: {
     flex: 1,
     gap: 3,
   },
   avatarTitle: {
-    color: COLORS.textPrimary,
     fontSize: 14,
     fontWeight: '700',
   },
   avatarSubtitle: {
-    color: COLORS.textSecondary,
     fontSize: 12,
   },
   avatarActions: {
@@ -888,12 +1041,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 7,
     borderRadius: 10,
-    backgroundColor: COLORS.surfaceElevated,
     borderWidth: 1,
-    borderColor: COLORS.border,
   },
   photoBtnText: {
-    color: COLORS.textPrimary,
     fontSize: 12,
     fontWeight: '600',
   },
@@ -904,23 +1054,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: 10,
-    backgroundColor: COLORS.dangerSoft,
     borderWidth: 1,
-    borderColor: COLORS.dangerBorder,
   },
   removePhotoText: {
-    color: COLORS.danger,
     fontSize: 12,
     fontWeight: '600',
   },
   input: {
-    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
     borderRadius: 13,
     paddingHorizontal: 14,
     paddingVertical: 13,
-    color: COLORS.textPrimary,
     fontSize: 15,
   },
   rowTwoCols: {
@@ -928,7 +1072,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   dayCol: {
-    width: 110,
+    width: 116,
   },
   centeredInput: {
     textAlign: 'center',
@@ -937,27 +1081,22 @@ const styles = StyleSheet.create({
   euroInputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
     borderRadius: 13,
     paddingHorizontal: 14,
   },
   euroInput: {
     flex: 1,
     paddingVertical: 13,
-    color: COLORS.textPrimary,
     fontSize: 16,
     fontWeight: '700',
   },
   euroSuffix: {
-    color: COLORS.textSecondary,
     fontSize: 16,
     fontWeight: '700',
     marginLeft: 6,
   },
   livePreview: {
-    color: COLORS.info,
     fontSize: 12,
     fontWeight: '600',
     marginTop: -10,
@@ -968,24 +1107,18 @@ const styles = StyleSheet.create({
     gap: 8,
     padding: 11,
     borderRadius: 12,
-    backgroundColor: COLORS.infoSoft,
-    borderWidth: 1,
-    borderColor: 'rgba(56, 189, 248, 0.3)',
     marginTop: -6,
   },
   dayHintText: {
     flex: 1,
-    color: '#BAE6FD',
     fontSize: 12,
     lineHeight: 17,
   },
   segmented: {
     flexDirection: 'row',
-    backgroundColor: COLORS.surface,
     borderRadius: 13,
     padding: 4,
     borderWidth: 1,
-    borderColor: COLORS.border,
   },
   segmentBtn: {
     flex: 1,
@@ -993,17 +1126,9 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
   },
-  segmentBtnSelected: {
-    backgroundColor: COLORS.primary,
-  },
   segmentText: {
-    color: COLORS.textSecondary,
     fontSize: 14,
     fontWeight: '600',
-  },
-  segmentTextSelected: {
-    color: '#FFFFFF',
-    fontWeight: '700',
   },
   monthGrid: {
     flexDirection: 'row',
@@ -1015,21 +1140,11 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     borderRadius: 10,
     alignItems: 'center',
-    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  monthChipSelected: {
-    backgroundColor: COLORS.primarySoft,
-    borderColor: COLORS.primary,
   },
   monthChipText: {
-    color: COLORS.textSecondary,
     fontSize: 12,
     fontWeight: '700',
-  },
-  monthChipTextSelected: {
-    color: COLORS.textPrimary,
   },
   chipsWrap: {
     flexDirection: 'row',
@@ -1043,21 +1158,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 9,
     borderRadius: 12,
-    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  choiceChipPrimary: {
-    backgroundColor: COLORS.primarySoft,
-    borderColor: COLORS.primary,
   },
   choiceChipText: {
-    color: COLORS.textSecondary,
     fontSize: 13,
     fontWeight: '600',
-  },
-  choiceChipTextActive: {
-    color: COLORS.textPrimary,
   },
   methodInput: {
     marginTop: 2,
@@ -1071,7 +1176,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: COLORS.primary,
     paddingVertical: 15,
     borderRadius: 15,
     marginTop: 4,
@@ -1086,14 +1190,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: COLORS.dangerSoft,
     borderWidth: 1,
-    borderColor: COLORS.dangerBorder,
     paddingVertical: 13,
     borderRadius: 15,
   },
   deleteFullBtnText: {
-    color: COLORS.danger,
     fontSize: 14,
     fontWeight: '700',
   },

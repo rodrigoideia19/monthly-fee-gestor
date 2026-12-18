@@ -1,109 +1,222 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { COLORS } from '../theme/colors';
+import { useSubscriptions } from '../context/SubscriptionsContext';
 import type { Subscription } from '../types/subscription';
 import { formatEuro, type SubscriptionTotals } from '../utils/currency';
-import { formatCountdownPT, getDaysUntilNextPayment } from '../utils/dates';
+import {
+  formatCountdown,
+  getDaysUntilNextPayment,
+  getDueUrgency,
+} from '../utils/dates';
 
 interface SummaryHeaderProps {
   totals: SubscriptionTotals;
-  totalCount: number;
+  unpaidCount: number;
   dueSoonSubscriptions: Subscription[];
 }
 
 export const SummaryHeader: React.FC<SummaryHeaderProps> = ({
   totals,
-  totalCount,
+  unpaidCount,
   dueSoonSubscriptions,
 }) => {
+  const { colors, settings, t } = useSubscriptions();
+
   const dueSoonTotal = dueSoonSubscriptions.reduce(
     (acc, sub) => acc + sub.amount,
     0,
   );
+  const hasUrgent = dueSoonSubscriptions.some(
+    (sub) => getDueUrgency(sub) === 'urgent',
+  );
 
   return (
     <View style={styles.container}>
-      {/* Cartão Principal Minimalista */}
-      <View style={styles.heroCard}>
+      {/* Cartão Principal */}
+      <View
+        style={[
+          styles.heroCard,
+          { backgroundColor: colors.surface, borderColor: colors.border },
+        ]}
+      >
         <View style={styles.heroTopRow}>
-          <Text style={styles.heroLabel}>Total mensal</Text>
-          <View style={styles.countBadge}>
-            <Text style={styles.countBadgeText}>
-              {totalCount} {totalCount === 1 ? 'ativa' : 'ativas'}
+          <Text style={[styles.heroLabel, { color: colors.textSecondary }]}>
+            {t.monthlyTotal}
+          </Text>
+          <View
+            style={[
+              styles.countBadge,
+              {
+                backgroundColor:
+                  unpaidCount > 0 ? colors.primarySoft : colors.successSoft,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.countBadgeText,
+                {
+                  color:
+                    unpaidCount > 0 ? colors.primary : colors.successText,
+                },
+              ]}
+            >
+              {t.unpaidCountBadge(unpaidCount)}
             </Text>
           </View>
         </View>
 
-        <Text style={styles.heroAmount}>{formatEuro(totals.monthlyTotal)}</Text>
+        <Text style={[styles.heroAmount, { color: colors.textPrimary }]}>
+          {formatEuro(totals.monthlyTotal)}
+        </Text>
 
         {totals.annualCount > 0 && (
-          <Text style={styles.heroSubtext}>
-            Inclui {totals.annualCount}{' '}
-            {totals.annualCount === 1
-              ? 'anual (÷12)'
-              : 'anuais (÷12)'}
+          <Text style={[styles.heroSubtext, { color: colors.textMuted }]}>
+            {t.includesAnnual(totals.annualCount)}
           </Text>
         )}
 
-        <View style={styles.metricsRow}>
+        <View
+          style={[styles.metricsRow, { borderTopColor: colors.borderSubtle }]}
+        >
           <View style={styles.metricBox}>
-            <Text style={styles.metricLabel}>Anual estimado</Text>
-            <Text style={styles.metricValue}>
+            <Text style={[styles.metricLabel, { color: colors.textMuted }]}>
+              {t.annualEstimated}
+            </Text>
+            <Text style={[styles.metricValue, { color: colors.textPrimary }]}>
               {formatEuro(totals.annualTotal)}
             </Text>
           </View>
 
-          <View style={styles.metricDivider} />
+          <View
+            style={[
+              styles.metricDivider,
+              { backgroundColor: colors.borderSubtle },
+            ]}
+          />
 
           <View style={styles.metricBox}>
-            <Text style={styles.metricLabel}>Por pagar este mês</Text>
-            <Text style={styles.metricValue}>
+            <Text style={[styles.metricLabel, { color: colors.textMuted }]}>
+              {t.remainingThisMonth}
+            </Text>
+            <Text style={[styles.metricValue, { color: colors.textPrimary }]}>
               {formatEuro(totals.remainingMonthlyAmount)}
             </Text>
           </View>
         </View>
 
         {totals.toCancelMonthlySavings > 0 && (
-          <View style={styles.savingsRow}>
-            <Ionicons name="cut-outline" size={13} color={COLORS.danger} />
-            <Text style={styles.savingsText}>
-              A cancelar: poupança de{' '}
-              <Text style={styles.savingsBold}>
-                {formatEuro(totals.toCancelMonthlySavings)}/mês
+          <View
+            style={[styles.savingsRow, { borderTopColor: colors.borderSubtle }]}
+          >
+            <Ionicons name="cut-outline" size={13} color={colors.danger} />
+            <Text style={[styles.savingsText, { color: colors.dangerText }]}>
+              {t.toCancelSavingsPrefix}{' '}
+              <Text
+                style={[styles.savingsBold, { color: colors.textPrimary }]}
+              >
+                {formatEuro(totals.toCancelMonthlySavings)}
+                {t.perMonth}
               </Text>
             </Text>
           </View>
         )}
       </View>
 
-      {/* Aviso compacto para próximos 3 dias */}
+      {/* Banner de aviso para próximos 7 dias (vermelho se algum ≤3 dias, amarelo se 4-7 dias) */}
       {dueSoonSubscriptions.length > 0 && (
-        <View style={styles.alertBanner}>
+        <View
+          style={[
+            styles.alertBanner,
+            {
+              backgroundColor: hasUrgent
+                ? colors.dangerCardBg
+                : colors.warningCardBg,
+              borderColor: hasUrgent
+                ? colors.dangerBorder
+                : colors.warningBorder,
+            },
+          ]}
+        >
           <View style={styles.alertTopRow}>
             <View style={styles.alertTitleRow}>
-              <Ionicons name="alarm-outline" size={16} color={COLORS.warning} />
-              <Text style={styles.alertTitle}>
-                {dueSoonSubscriptions.length === 1
-                  ? '1 pagamento nos próximos 3 dias'
-                  : `${dueSoonSubscriptions.length} pagamentos nos próximos 3 dias`}
+              <Ionicons
+                name="alarm-outline"
+                size={16}
+                color={hasUrgent ? colors.danger : colors.warning}
+              />
+              <Text
+                style={[
+                  styles.alertTitle,
+                  { color: hasUrgent ? colors.dangerText : colors.warningText },
+                ]}
+              >
+                {t.upcoming7DaysBanner(dueSoonSubscriptions.length)}
               </Text>
             </View>
-            <Text style={styles.alertTotal}>{formatEuro(dueSoonTotal)}</Text>
+            <Text
+              style={[
+                styles.alertTotal,
+                { color: hasUrgent ? colors.danger : colors.warning },
+              ]}
+            >
+              {formatEuro(dueSoonTotal)}
+            </Text>
           </View>
 
-          <View style={styles.alertItems}>
-            {dueSoonSubscriptions.slice(0, 3).map((sub) => (
-              <View key={sub.id} style={styles.alertItemRow}>
-                <Text style={styles.alertItemName} numberOfLines={1}>
-                  {sub.name}
-                </Text>
-                <Text style={styles.alertItemMeta}>
-                  {formatEuro(sub.amount)} ·{' '}
-                  {formatCountdownPT(getDaysUntilNextPayment(sub))}
-                </Text>
-              </View>
-            ))}
+          <View
+            style={[
+              styles.alertItems,
+              {
+                borderTopColor: hasUrgent
+                  ? 'rgba(239, 68, 68, 0.22)'
+                  : 'rgba(245, 158, 11, 0.22)',
+              },
+            ]}
+          >
+            {dueSoonSubscriptions.slice(0, 4).map((sub) => {
+              const days = getDaysUntilNextPayment(sub);
+              const isItemUrgent = days <= 3;
+              return (
+                <View key={sub.id} style={styles.alertItemRow}>
+                  <View style={styles.alertNameWrap}>
+                    <View
+                      style={[
+                        styles.urgencyDot,
+                        {
+                          backgroundColor: isItemUrgent
+                            ? colors.danger
+                            : colors.warning,
+                        },
+                      ]}
+                    />
+                    <Text
+                      style={[
+                        styles.alertItemName,
+                        { color: colors.textPrimary },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {sub.name}
+                    </Text>
+                  </View>
+                  <Text
+                    style={[
+                      styles.alertItemMeta,
+                      {
+                        color: isItemUrgent
+                          ? colors.dangerText
+                          : colors.warningText,
+                      },
+                    ]}
+                  >
+                    {formatEuro(sub.amount)} ·{' '}
+                    {formatCountdown(days, settings.language)}
+                  </Text>
+                </View>
+              );
+            })}
           </View>
         </View>
       )}
@@ -117,11 +230,9 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   heroCard: {
-    backgroundColor: COLORS.surface,
     borderRadius: 24,
     padding: 20,
     borderWidth: 1,
-    borderColor: COLORS.border,
   },
   heroTopRow: {
     flexDirection: 'row',
@@ -130,30 +241,25 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   heroLabel: {
-    color: COLORS.textSecondary,
     fontSize: 13,
     fontWeight: '600',
     letterSpacing: 0.2,
   },
   countBadge: {
-    backgroundColor: COLORS.surfaceElevated,
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
   countBadgeText: {
-    color: COLORS.textSecondary,
-    fontSize: 11,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '700',
   },
   heroAmount: {
-    color: COLORS.textPrimary,
     fontSize: 38,
     fontWeight: '800',
     letterSpacing: -1,
   },
   heroSubtext: {
-    color: COLORS.textMuted,
     fontSize: 12,
     marginTop: 2,
   },
@@ -163,7 +269,6 @@ const styles = StyleSheet.create({
     marginTop: 18,
     paddingTop: 16,
     borderTopWidth: 1,
-    borderTopColor: COLORS.borderSubtle,
   },
   metricBox: {
     flex: 1,
@@ -171,16 +276,13 @@ const styles = StyleSheet.create({
   metricDivider: {
     width: 1,
     height: 32,
-    backgroundColor: COLORS.borderSubtle,
     marginHorizontal: 16,
   },
   metricLabel: {
-    color: COLORS.textMuted,
     fontSize: 12,
     marginBottom: 3,
   },
   metricValue: {
-    color: COLORS.textPrimary,
     fontSize: 17,
     fontWeight: '700',
   },
@@ -191,22 +293,17 @@ const styles = StyleSheet.create({
     marginTop: 14,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: COLORS.borderSubtle,
   },
   savingsText: {
-    color: '#FCA5A5',
     fontSize: 12,
   },
   savingsBold: {
-    color: COLORS.textPrimary,
     fontWeight: '700',
   },
   alertBanner: {
-    backgroundColor: COLORS.warningCardBg,
     borderRadius: 18,
     padding: 14,
-    borderWidth: 1,
-    borderColor: COLORS.warningBorder,
+    borderWidth: 1.5,
     gap: 8,
   },
   alertTopRow: {
@@ -222,20 +319,17 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   alertTitle: {
-    color: '#FDE68A',
     fontSize: 13,
     fontWeight: '700',
   },
   alertTotal: {
-    color: COLORS.warning,
     fontSize: 13,
     fontWeight: '800',
   },
   alertItems: {
-    gap: 4,
-    paddingTop: 6,
+    gap: 5,
+    paddingTop: 7,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(245, 158, 11, 0.18)',
   },
   alertItemRow: {
     flexDirection: 'row',
@@ -243,14 +337,23 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
   },
+  alertNameWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+  },
+  urgencyDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
   alertItemName: {
-    color: COLORS.textPrimary,
     fontSize: 12,
     fontWeight: '600',
     flex: 1,
   },
   alertItemMeta: {
-    color: '#FCD34D',
     fontSize: 12,
     fontWeight: '600',
   },

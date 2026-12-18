@@ -2,16 +2,18 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import React from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { COLORS, STATUS_META } from '../theme/colors';
+import { useSubscriptions } from '../context/SubscriptionsContext';
+import { translatePaymentMethod } from '../i18n/translations';
+import { STATUS_META } from '../theme/colors';
 import type { Subscription } from '../types/subscription';
 import { formatEuro, getMonthlyEquivalent } from '../utils/currency';
 import {
-  formatCountdownPT,
-  formatShortDatePT,
+  formatCountdown,
+  formatShortDate,
   getDaysUntilNextPayment,
+  getDueUrgency,
   getNextPaymentDate,
   isBillingDayClamped,
-  isDueWithinDays,
   isPaidForCurrentPeriod,
 } from '../utils/dates';
 import { ServiceAvatar } from './ServiceAvatar';
@@ -29,14 +31,17 @@ export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
   onEdit,
   onDelete,
 }) => {
+  const { colors, settings, t } = useSubscriptions();
+
   const paid = isPaidForCurrentPeriod(subscription);
-  const dueSoon = isDueWithinDays(subscription, 3);
+  const urgency = getDueUrgency(subscription); // 'urgent' (<=3d), 'warning' (4-7d), 'none'
   const nextDate = getNextPaymentDate(subscription);
   const daysUntil = getDaysUntilNextPayment(subscription);
   const clamped = isBillingDayClamped(subscription.billingDay, nextDate);
 
   const statusMeta = STATUS_META[subscription.status];
   const monthlyEq = getMonthlyEquivalent(subscription);
+  const formattedShortDate = formatShortDate(nextDate, settings.language);
 
   const handleTogglePaid = () => {
     if (Platform.OS !== 'web') {
@@ -45,27 +50,84 @@ export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
     onTogglePaid(subscription);
   };
 
+  const cardBg =
+    urgency === 'urgent'
+      ? colors.dangerCardBg
+      : urgency === 'warning'
+        ? colors.warningCardBg
+        : colors.surface;
+
+  const cardBorder =
+    urgency === 'urgent'
+      ? colors.dangerBorder
+      : urgency === 'warning'
+        ? colors.warningBorder
+        : paid
+          ? colors.borderSubtle
+          : colors.border;
+
+  const datePillBg = paid
+    ? colors.successSoft
+    : urgency === 'urgent'
+      ? colors.dangerSoft
+      : urgency === 'warning'
+        ? colors.warningSoft
+        : colors.surfaceElevated;
+
+  const dateIconColor = paid
+    ? colors.success
+    : urgency === 'urgent'
+      ? colors.danger
+      : urgency === 'warning'
+        ? colors.warning
+        : colors.textSecondary;
+
+  const dateTextColor = paid
+    ? colors.successText
+    : urgency === 'urgent'
+      ? colors.dangerText
+      : urgency === 'warning'
+        ? colors.warningText
+        : colors.textSecondary;
+
+  const clampedSuffix = clamped
+    ? ` (${t.adjustedFromDay(subscription.billingDay)})`
+    : '';
+
+  const dateLabel =
+    urgency !== 'none'
+      ? `${formatCountdown(daysUntil, settings.language)} · ${formattedShortDate}${clampedSuffix}`
+      : paid
+        ? `${t.paidNextPrefix} ${formattedShortDate}`
+        : `${formattedShortDate} (${daysUntil}d)${clampedSuffix}`;
+
   return (
     <Pressable
       onPress={() => onEdit(subscription)}
       style={({ pressed }) => [
         styles.card,
-        dueSoon && styles.cardDueSoon,
-        paid && styles.cardPaid,
-        pressed && styles.cardPressed,
+        {
+          backgroundColor: pressed ? colors.surfacePressed : cardBg,
+          borderColor: cardBorder,
+          borderWidth: urgency !== 'none' ? 1.5 : 1,
+        },
       ]}
     >
-      {/* Linha principal: Avatar + Nome + Valor */}
+      {/* Linha principal: Logótipo / Foto + Nome + Valor */}
       <View style={styles.topRow}>
         <ServiceAvatar
           category={subscription.category}
           presetId={subscription.presetId}
           customImage={subscription.customImage}
           size={46}
+          colors={colors}
         />
 
         <View style={styles.infoColumn}>
-          <Text style={styles.name} numberOfLines={1}>
+          <Text
+            style={[styles.name, { color: colors.textPrimary }]}
+            numberOfLines={1}
+          >
             {subscription.name}
           </Text>
 
@@ -73,68 +135,59 @@ export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
             <View
               style={[styles.statusDot, { backgroundColor: statusMeta.color }]}
             />
-            <Text style={styles.subtitle} numberOfLines={1}>
-              {subscription.paymentMethod} · {subscription.status}
+            <Text
+              style={[styles.subtitle, { color: colors.textSecondary }]}
+              numberOfLines={1}
+            >
+              {translatePaymentMethod(subscription.paymentMethod, t)} ·{' '}
+              {t.statuses[subscription.status]}
             </Text>
           </View>
         </View>
 
         <View style={styles.priceColumn}>
-          <Text style={styles.amount}>{formatEuro(subscription.amount)}</Text>
-          <Text style={styles.cycleText}>
+          <Text style={[styles.amount, { color: colors.textPrimary }]}>
+            {formatEuro(subscription.amount)}
+          </Text>
+          <Text style={[styles.cycleText, { color: colors.textMuted }]}>
             {subscription.billingCycle === 'annual'
-              ? `/ano (${formatEuro(monthlyEq)}/mês)`
-              : '/mês'}
+              ? `${t.perYear} (${formatEuro(monthlyEq)}${t.perMonth})`
+              : t.perMonth}
           </Text>
         </View>
       </View>
 
-      {/* Notas opcionais (se existirem) */}
+      {/* Notas opcionais */}
       {Boolean(subscription.notes) && (
-        <Text style={styles.notes} numberOfLines={1}>
+        <Text
+          style={[styles.notes, { color: colors.textMuted }]}
+          numberOfLines={1}
+        >
           {subscription.notes}
         </Text>
       )}
 
       {/* Rodapé limpo: Data + Botão de estado pago */}
-      <View style={styles.footerRow}>
-        <View
-          style={[
-            styles.datePill,
-            dueSoon && styles.datePillUrgent,
-            paid && styles.datePillPaid,
-          ]}
-        >
+      <View
+        style={[styles.footerRow, { borderTopColor: colors.borderSubtle }]}
+      >
+        <View style={[styles.datePill, { backgroundColor: datePillBg }]}>
           <Ionicons
             name={
               paid
                 ? 'checkmark-circle'
-                : dueSoon
+                : urgency !== 'none'
                   ? 'alarm-outline'
                   : 'calendar-outline'
             }
             size={13}
-            color={
-              paid
-                ? COLORS.success
-                : dueSoon
-                  ? COLORS.warning
-                  : COLORS.textSecondary
-            }
+            color={dateIconColor}
           />
           <Text
-            style={[
-              styles.dateText,
-              dueSoon && styles.dateTextUrgent,
-              paid && styles.dateTextPaid,
-            ]}
+            style={[styles.dateText, { color: dateTextColor }]}
             numberOfLines={1}
           >
-            {dueSoon
-              ? `${formatCountdownPT(daysUntil)} · ${formatShortDatePT(nextDate)}${clamped ? ` (dia ${subscription.billingDay})` : ''}`
-              : paid
-                ? `Pago · próx. ${formatShortDatePT(nextDate)}`
-                : `${formatShortDatePT(nextDate)} (${daysUntil}d)${clamped ? ` · ajust. dia ${subscription.billingDay}` : ''}`}
+            {dateLabel}
           </Text>
         </View>
 
@@ -143,27 +196,30 @@ export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
             onPress={handleTogglePaid}
             style={({ pressed }) => [
               styles.paidBtn,
-              paid ? styles.paidBtnDone : styles.paidBtnPending,
-              pressed && { opacity: 0.78 },
+              {
+                backgroundColor: paid
+                  ? colors.surfaceElevated
+                  : colors.successSoft,
+                borderColor: paid ? colors.border : colors.successBorder,
+                opacity: pressed ? 0.78 : 1,
+              },
             ]}
             hitSlop={4}
             accessibilityRole="button"
-            accessibilityLabel={
-              paid ? 'Mover para por vir' : 'Marcar como pago'
-            }
+            accessibilityLabel={paid ? t.undoPaid : t.markPaid}
           >
             <Ionicons
               name={paid ? 'arrow-undo-outline' : 'checkmark'}
               size={14}
-              color={paid ? COLORS.textSecondary : COLORS.success}
+              color={paid ? colors.textSecondary : colors.success}
             />
             <Text
               style={[
                 styles.paidBtnText,
-                paid ? styles.paidBtnTextDone : styles.paidBtnTextPending,
+                { color: paid ? colors.textSecondary : colors.successText },
               ]}
             >
-              {paid ? 'Desfazer' : 'Marcar pago'}
+              {paid ? t.undoPaid : t.markPaid}
             </Text>
           </Pressable>
 
@@ -174,9 +230,13 @@ export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
               pressed && { opacity: 0.6 },
             ]}
             hitSlop={6}
-            accessibilityLabel={`Apagar ${subscription.name}`}
+            accessibilityLabel={`${t.delete} ${subscription.name}`}
           >
-            <Ionicons name="trash-outline" size={16} color={COLORS.textMuted} />
+            <Ionicons
+              name="trash-outline"
+              size={16}
+              color={colors.textMuted}
+            />
           </Pressable>
         </View>
       </View>
@@ -186,23 +246,9 @@ export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: COLORS.surface,
     borderRadius: 20,
     padding: 15,
-    borderWidth: 1,
-    borderColor: COLORS.border,
     marginBottom: 10,
-  },
-  cardDueSoon: {
-    backgroundColor: COLORS.warningCardBg,
-    borderColor: COLORS.warningBorder,
-    borderWidth: 1.5,
-  },
-  cardPaid: {
-    borderColor: COLORS.borderSubtle,
-  },
-  cardPressed: {
-    backgroundColor: COLORS.surfacePressed,
   },
   topRow: {
     flexDirection: 'row',
@@ -214,7 +260,6 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   name: {
-    color: COLORS.textPrimary,
     fontSize: 16,
     fontWeight: '700',
   },
@@ -229,7 +274,6 @@ const styles = StyleSheet.create({
     borderRadius: 3.5,
   },
   subtitle: {
-    color: COLORS.textSecondary,
     fontSize: 12,
     flexShrink: 1,
   },
@@ -237,17 +281,14 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   amount: {
-    color: COLORS.textPrimary,
     fontSize: 17,
     fontWeight: '800',
   },
   cycleText: {
-    color: COLORS.textMuted,
     fontSize: 11,
     marginTop: 1,
   },
   notes: {
-    color: COLORS.textMuted,
     fontSize: 12,
     marginTop: 10,
     paddingLeft: 58,
@@ -259,7 +300,6 @@ const styles = StyleSheet.create({
     marginTop: 13,
     paddingTop: 11,
     borderTopWidth: 1,
-    borderTopColor: COLORS.borderSubtle,
     gap: 8,
   },
   datePill: {
@@ -269,26 +309,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 999,
-    backgroundColor: COLORS.surfaceElevated,
     flexShrink: 1,
   },
-  datePillUrgent: {
-    backgroundColor: COLORS.warningSoft,
-  },
-  datePillPaid: {
-    backgroundColor: COLORS.successSoft,
-  },
   dateText: {
-    color: COLORS.textSecondary,
     fontSize: 12,
     fontWeight: '600',
     flexShrink: 1,
-  },
-  dateTextUrgent: {
-    color: '#FDE68A',
-  },
-  dateTextPaid: {
-    color: '#6EE7B7',
   },
   rightActions: {
     flexDirection: 'row',
@@ -304,23 +330,9 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
   },
-  paidBtnPending: {
-    backgroundColor: COLORS.successSoft,
-    borderColor: COLORS.successBorder,
-  },
-  paidBtnDone: {
-    backgroundColor: COLORS.surfaceElevated,
-    borderColor: COLORS.border,
-  },
   paidBtnText: {
     fontSize: 12,
     fontWeight: '700',
-  },
-  paidBtnTextPending: {
-    color: '#6EE7B7',
-  },
-  paidBtnTextDone: {
-    color: COLORS.textSecondary,
   },
   trashBtn: {
     width: 30,
