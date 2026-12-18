@@ -379,7 +379,7 @@ const PT_TRANSLATIONS: Translations = {
     'Esta ação elimina todas as tuas mensalidades guardadas e cancela todos os lembretes. Recomenda-se exportar uma cópia de segurança primeiro.',
   clearAllConfirmBtn: 'Apagar tudo',
   footerLocalNote:
-    'Mensalidades v1.2.1 · Dados guardados 100% localmente no dispositivo',
+    'Mensalidades v1.2.2 · Dados guardados 100% localmente no dispositivo',
 
   jsonModalExportTitle: 'Cópia de segurança (JSON)',
   jsonModalImportTitle: 'Importar (Colar JSON)',
@@ -612,7 +612,7 @@ const EN_TRANSLATIONS: Translations = {
     'This removes all saved subscriptions and cancels all reminders. Exporting a JSON backup first is recommended.',
   clearAllConfirmBtn: 'Delete all',
   footerLocalNote:
-    'Mensalidades v1.2.1 · Data stored 100% locally on your device',
+    'Mensalidades v1.2.2 · Data stored 100% locally on your device',
 
   jsonModalExportTitle: 'JSON Backup',
   jsonModalImportTitle: 'Import (Paste JSON)',

@@ -227,7 +227,7 @@ export const SummaryHeader: React.FC<SummaryHeaderProps> = ({
 const styles = StyleSheet.create({
   container: {
     gap: 12,
-    marginBottom: 16,
+    marginBottom: 12,
   },
   heroCard: {
     borderRadius: 24,

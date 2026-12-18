@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSubscriptions } from '../context/SubscriptionsContext';
 import { CATEGORY_META } from '../theme/colors';
 import {
@@ -20,6 +20,7 @@ export const CategoryBreakdownCard: React.FC<CategoryBreakdownCardProps> = ({
   monthlyTotal,
 }) => {
   const { colors, t } = useSubscriptions();
+  const [expanded, setExpanded] = useState(true);
 
   const items = useMemo(() => {
     const map = new Map<SubscriptionCategory, number>();
@@ -42,18 +43,29 @@ export const CategoryBreakdownCard: React.FC<CategoryBreakdownCardProps> = ({
   }
 
   return (
-    <View style={styles.wrapper}>
-      <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-        {t.spendingByCategory}
-      </Text>
-
-      <View
-        style={[
-          styles.card,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
+    <View
+      style={[
+        styles.card,
+        { backgroundColor: colors.surface, borderColor: colors.border },
+      ]}
+    >
+      <Pressable
+        onPress={() => setExpanded((prev) => !prev)}
+        style={styles.headerRow}
+        accessibilityRole="button"
       >
-        {items.map((item, idx) => {
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+          {t.spendingByCategory}
+        </Text>
+        <Ionicons
+          name={expanded ? 'chevron-up' : 'chevron-down'}
+          size={18}
+          color={colors.textMuted}
+        />
+      </Pressable>
+
+      {expanded &&
+        items.map((item, idx) => {
           const meta = CATEGORY_META[item.category];
           const ratio =
             monthlyTotal > 0 ? Math.min(1, item.amount / monthlyTotal) : 0;
@@ -61,14 +73,12 @@ export const CategoryBreakdownCard: React.FC<CategoryBreakdownCardProps> = ({
 
           return (
             <React.Fragment key={item.category}>
-              {idx > 0 && (
-                <View
-                  style={[
-                    styles.divider,
-                    { backgroundColor: colors.borderSubtle },
-                  ]}
-                />
-              )}
+              <View
+                style={[
+                  styles.divider,
+                  { backgroundColor: colors.borderSubtle },
+                ]}
+              />
               <View style={styles.row}>
                 <View style={styles.rowTop}>
                   <View style={styles.catLeft}>
@@ -77,7 +87,7 @@ export const CategoryBreakdownCard: React.FC<CategoryBreakdownCardProps> = ({
                     >
                       <Ionicons
                         name={meta.icon}
-                        size={16}
+                        size={15}
                         color={meta.color}
                       />
                     </View>
@@ -94,9 +104,7 @@ export const CategoryBreakdownCard: React.FC<CategoryBreakdownCardProps> = ({
                     >
                       {formatEuro(item.amount)}
                     </Text>
-                    <Text
-                      style={[styles.catPct, { color: colors.textMuted }]}
-                    >
+                    <Text style={[styles.catPct, { color: colors.textMuted }]}>
                       {pct}%
                     </Text>
                   </View>
@@ -122,25 +130,27 @@ export const CategoryBreakdownCard: React.FC<CategoryBreakdownCardProps> = ({
             </React.Fragment>
           );
         })}
-      </View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  wrapper: {
-    marginTop: 14,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: 10,
-    marginLeft: 2,
-  },
   card: {
     borderRadius: 20,
     borderWidth: 1,
     overflow: 'hidden',
+    marginBottom: 14,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 15,
+    paddingVertical: 13,
+  },
+  sectionTitle: {
+    fontSize: 14,
+    fontWeight: '700',
   },
   divider: {
     height: 1,
@@ -148,8 +158,8 @@ const styles = StyleSheet.create({
   },
   row: {
     paddingHorizontal: 15,
-    paddingVertical: 12,
-    gap: 8,
+    paddingVertical: 10,
+    gap: 7,
   },
   rowTop: {
     flexDirection: 'row',

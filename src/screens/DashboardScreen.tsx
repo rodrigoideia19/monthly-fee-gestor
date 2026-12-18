@@ -167,6 +167,13 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
             />
 
             {sortedSubscriptions.length > 0 && (
+              <CategoryBreakdownCard
+                subscriptions={sortedSubscriptions}
+                monthlyTotal={totals.monthlyTotal}
+              />
+            )}
+
+            {sortedSubscriptions.length > 0 && (
               <View
                 style={[
                   styles.tabsContainer,
@@ -382,14 +389,6 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
               </Text>
             </View>
           )
-        }
-        ListFooterComponent={
-          sortedSubscriptions.length > 0 ? (
-            <CategoryBreakdownCard
-              subscriptions={sortedSubscriptions}
-              monthlyTotal={totals.monthlyTotal}
-            />
-          ) : undefined
         }
       />
     </View>
