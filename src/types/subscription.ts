@@ -8,6 +8,7 @@ export type SubscriptionCategory =
   | 'Telecomunicações'
   | 'Ginásio & Saúde'
   | 'Transportes'
+  | 'Casa & Contas'
   | 'Outros';
 
 export type SubscriptionStatus =
@@ -67,6 +68,7 @@ export interface BackupPayload {
 }
 
 export const CATEGORIES: SubscriptionCategory[] = [
+  'Casa & Contas',
   'Subscrições Digitais',
   'Telecomunicações',
   'Ginásio & Saúde',

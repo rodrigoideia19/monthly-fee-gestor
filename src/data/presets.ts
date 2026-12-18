@@ -1,18 +1,27 @@
 import type { ImageSourcePropType } from 'react-native';
-import type { BillingCycle, SubscriptionCategory } from '../types/subscription';
+import type { IoniconName } from '../theme/colors';
+import type {
+  AppLanguage,
+  BillingCycle,
+  SubscriptionCategory,
+} from '../types/subscription';
 
 export type PresetGroup =
+  | 'Casa & Contas'
   | 'Streaming & Música'
   | 'IA & Cloud'
   | 'Ginásios PT'
+  | 'Clubes & Desporto'
   | 'Telecomunicações PT'
   | 'Transportes PT'
   | 'Gaming & Outros';
 
 export const PRESET_GROUPS: PresetGroup[] = [
+  'Casa & Contas',
   'Streaming & Música',
   'IA & Cloud',
   'Ginásios PT',
+  'Clubes & Desporto',
   'Telecomunicações PT',
   'Transportes PT',
   'Gaming & Outros',
@@ -21,18 +30,248 @@ export const PRESET_GROUPS: PresetGroup[] = [
 export interface SubscriptionPreset {
   id: string;
   name: string;
+  /** Nome em inglês (usado quando o idioma está em EN para despesas genéricas) */
+  nameEn?: string;
   group: PresetGroup;
   category: SubscriptionCategory;
   defaultAmount: number;
   defaultCycle: BillingCycle;
   /** Logótipo oficial da app guardado localmente (100% offline) */
-  logo: ImageSourcePropType;
+  logo?: ImageSourcePropType;
+  /** Ícone vetorial limpo para despesas genéricas (ex: Água, Luz, Casa) */
+  icon?: IoniconName;
+  iconColor?: string;
+  iconBg?: string;
   /** Termos adicionais para pesquisa */
   keywords?: string;
 }
 
+export function getPresetDisplayName(
+  preset: SubscriptionPreset,
+  language: AppLanguage = 'pt',
+): string {
+  return language === 'en' && preset.nameEn ? preset.nameEn : preset.name;
+}
+
 export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
-  // Streaming & Música
+  // ==========================================
+  // CASA & CONTAS (Despesas fixas básicas de adulto)
+  // ==========================================
+  {
+    id: 'casa-renda',
+    name: 'Casa / Renda',
+    nameEn: 'Home / Rent',
+    group: 'Casa & Contas',
+    category: 'Casa & Contas',
+    defaultAmount: 750.0,
+    defaultCycle: 'monthly',
+    icon: 'home',
+    iconColor: '#6366F1',
+    iconBg: 'rgba(99, 102, 241, 0.18)',
+    keywords: 'habitacao prestacao credito casa aluguer apartamento quarto rent mortgage',
+  },
+  {
+    id: 'agua',
+    name: 'Água',
+    nameEn: 'Water',
+    group: 'Casa & Contas',
+    category: 'Casa & Contas',
+    defaultAmount: 25.0,
+    defaultCycle: 'monthly',
+    icon: 'water',
+    iconColor: '#38BDF8',
+    iconBg: 'rgba(56, 189, 248, 0.18)',
+    keywords: 'epal aguas saneamento municipio conta agua water',
+  },
+  {
+    id: 'luz',
+    name: 'Luz (Eletricidade)',
+    nameEn: 'Electricity',
+    group: 'Casa & Contas',
+    category: 'Casa & Contas',
+    defaultAmount: 45.0,
+    defaultCycle: 'monthly',
+    icon: 'flash',
+    iconColor: '#FACC15',
+    iconBg: 'rgba(250, 204, 21, 0.18)',
+    keywords: 'eletricidade energia conta luz electricity',
+  },
+  {
+    id: 'gas',
+    name: 'Gás',
+    nameEn: 'Gas',
+    group: 'Casa & Contas',
+    category: 'Casa & Contas',
+    defaultAmount: 25.0,
+    defaultCycle: 'monthly',
+    icon: 'flame',
+    iconColor: '#F97316',
+    iconBg: 'rgba(249, 115, 22, 0.18)',
+    keywords: 'gas natural botija aquecimento energia',
+  },
+  {
+    id: 'luz-gas',
+    name: 'Luz & Gás',
+    nameEn: 'Electricity & Gas',
+    group: 'Casa & Contas',
+    category: 'Casa & Contas',
+    defaultAmount: 70.0,
+    defaultCycle: 'monthly',
+    icon: 'bonfire',
+    iconColor: '#FB923C',
+    iconBg: 'rgba(251, 146, 60, 0.18)',
+    keywords: 'eletricidade gas energia dual conta',
+  },
+  {
+    id: 'edp',
+    name: 'EDP (Luz / Gás)',
+    nameEn: 'EDP (Energy)',
+    group: 'Casa & Contas',
+    category: 'Casa & Contas',
+    defaultAmount: 65.0,
+    defaultCycle: 'monthly',
+    logo: require('../../assets/brands/edp.png'),
+    keywords: 'eletricidade luz gas energia portugal',
+  },
+  {
+    id: 'galp',
+    name: 'Galp (Luz / Gás)',
+    nameEn: 'Galp (Energy)',
+    group: 'Casa & Contas',
+    category: 'Casa & Contas',
+    defaultAmount: 65.0,
+    defaultCycle: 'monthly',
+    logo: require('../../assets/brands/galp.png'),
+    keywords: 'mundo galp eletricidade luz gas energia portugal',
+  },
+  {
+    id: 'endesa',
+    name: 'Endesa (Luz / Gás)',
+    nameEn: 'Endesa (Energy)',
+    group: 'Casa & Contas',
+    category: 'Casa & Contas',
+    defaultAmount: 60.0,
+    defaultCycle: 'monthly',
+    logo: require('../../assets/brands/endesa.png'),
+    keywords: 'eletricidade luz gas energia portugal',
+  },
+  {
+    id: 'goldenergy',
+    name: 'Goldenergy (Luz / Gás)',
+    nameEn: 'Goldenergy (Energy)',
+    group: 'Casa & Contas',
+    category: 'Casa & Contas',
+    defaultAmount: 55.0,
+    defaultCycle: 'monthly',
+    logo: require('../../assets/brands/goldenergy.png'),
+    keywords: 'eletricidade luz gas energia portugal',
+  },
+  {
+    id: 'condominio',
+    name: 'Condomínio',
+    nameEn: 'Condominium Fee',
+    group: 'Casa & Contas',
+    category: 'Casa & Contas',
+    defaultAmount: 45.0,
+    defaultCycle: 'monthly',
+    icon: 'business',
+    iconColor: '#94A3B8',
+    iconBg: 'rgba(148, 163, 184, 0.18)',
+    keywords: 'predio quota edificio casa',
+  },
+  {
+    id: 'seguro-automovel',
+    name: 'Seguro Automóvel',
+    nameEn: 'Car Insurance',
+    group: 'Casa & Contas',
+    category: 'Transportes',
+    defaultAmount: 320.0,
+    defaultCycle: 'annual',
+    icon: 'car-sport',
+    iconColor: '#14B8A6',
+    iconBg: 'rgba(20, 184, 166, 0.18)',
+    keywords: 'carro automovel seguro mota veiculo',
+  },
+  {
+    id: 'seguro-casa',
+    name: 'Seguro de Casa',
+    nameEn: 'Home Insurance',
+    group: 'Casa & Contas',
+    category: 'Casa & Contas',
+    defaultAmount: 180.0,
+    defaultCycle: 'annual',
+    icon: 'shield-checkmark',
+    iconColor: '#10B981',
+    iconBg: 'rgba(16, 185, 129, 0.18)',
+    keywords: 'multirriscos habitacao casa seguro',
+  },
+  {
+    id: 'fidelidade',
+    name: 'Fidelidade Seguros',
+    nameEn: 'Fidelidade Insurance',
+    group: 'Casa & Contas',
+    category: 'Casa & Contas',
+    defaultAmount: 40.0,
+    defaultCycle: 'monthly',
+    logo: require('../../assets/brands/fidelidade.png'),
+    keywords: 'seguro vida casa carro saude multirriscos',
+  },
+  {
+    id: 'credito-automovel',
+    name: 'Crédito Automóvel',
+    nameEn: 'Car Loan',
+    group: 'Casa & Contas',
+    category: 'Transportes',
+    defaultAmount: 250.0,
+    defaultCycle: 'monthly',
+    icon: 'card',
+    iconColor: '#F59E0B',
+    iconBg: 'rgba(245, 158, 11, 0.18)',
+    keywords: 'prestacao carro financiamento leasing',
+  },
+  {
+    id: 'garagem',
+    name: 'Garagem / Estacionamento',
+    nameEn: 'Garage / Parking',
+    group: 'Casa & Contas',
+    category: 'Transportes',
+    defaultAmount: 60.0,
+    defaultCycle: 'monthly',
+    icon: 'key',
+    iconColor: '#60A5FA',
+    iconBg: 'rgba(96, 165, 250, 0.18)',
+    keywords: 'parque emel lugar carro avenca',
+  },
+  {
+    id: 'educacao-propinas',
+    name: 'Propinas / Educação',
+    nameEn: 'Tuition / Education',
+    group: 'Casa & Contas',
+    category: 'Outros',
+    defaultAmount: 70.0,
+    defaultCycle: 'monthly',
+    icon: 'school',
+    iconColor: '#A855F7',
+    iconBg: 'rgba(168, 85, 247, 0.18)',
+    keywords: 'universidade faculdade creche escola colegio curso',
+  },
+  {
+    id: 'seguro-pet',
+    name: 'Seguro Pet / Veterinário',
+    nameEn: 'Pet Insurance',
+    group: 'Casa & Contas',
+    category: 'Outros',
+    defaultAmount: 19.9,
+    defaultCycle: 'monthly',
+    icon: 'paw',
+    iconColor: '#EC4899',
+    iconBg: 'rgba(236, 72, 153, 0.18)',
+    keywords: 'cao gato animal estimacao pet',
+  },
+
+  // ==========================================
+  // STREAMING & MÚSICA
+  // ==========================================
   {
     id: 'spotify',
     name: 'Spotify Premium',
@@ -44,6 +283,16 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     keywords: 'musica audio podcast',
   },
   {
+    id: 'stats-fm',
+    name: 'Stats.fm Plus',
+    group: 'Streaming & Música',
+    category: 'Subscrições Digitais',
+    defaultAmount: 4.99,
+    defaultCycle: 'annual',
+    logo: require('../../assets/brands/stats-fm.png'),
+    keywords: 'statsfm spotify estatisticas musica',
+  },
+  {
     id: 'netflix',
     name: 'Netflix',
     group: 'Streaming & Música',
@@ -52,6 +301,16 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     defaultCycle: 'monthly',
     logo: require('../../assets/brands/netflix.png'),
     keywords: 'filmes series streaming',
+  },
+  {
+    id: 'amazon-prime',
+    name: 'Amazon Prime',
+    group: 'Streaming & Música',
+    category: 'Subscrições Digitais',
+    defaultAmount: 49.9,
+    defaultCycle: 'annual',
+    logo: require('../../assets/brands/amazon-prime.png'),
+    keywords: 'prime video entregas compras amazon',
   },
   {
     id: 'disney-plus',
@@ -72,16 +331,6 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     defaultCycle: 'monthly',
     logo: require('../../assets/brands/max.png'),
     keywords: 'hbo filmes series streaming',
-  },
-  {
-    id: 'amazon-prime',
-    name: 'Amazon Prime',
-    group: 'Streaming & Música',
-    category: 'Subscrições Digitais',
-    defaultAmount: 49.9,
-    defaultCycle: 'annual',
-    logo: require('../../assets/brands/amazon-prime.png'),
-    keywords: 'prime video entregas compras',
   },
   {
     id: 'youtube-premium',
@@ -114,6 +363,16 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     keywords: 'filmes series apple',
   },
   {
+    id: 'crunchyroll',
+    name: 'Crunchyroll',
+    group: 'Streaming & Música',
+    category: 'Subscrições Digitais',
+    defaultAmount: 4.99,
+    defaultCycle: 'monthly',
+    logo: require('../../assets/brands/crunchyroll.png'),
+    keywords: 'anime streaming manga',
+  },
+  {
     id: 'dazn',
     name: 'DAZN Portugal',
     group: 'Streaming & Música',
@@ -134,7 +393,9 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     keywords: 'futebol desporto liga portugal',
   },
 
-  // IA & Cloud
+  // ==========================================
+  // IA & CLOUD
+  // ==========================================
   {
     id: 'google-ai-pro',
     name: 'Google AI Pro',
@@ -215,8 +476,30 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     logo: require('../../assets/brands/canva-pro.png'),
     keywords: 'design grafico',
   },
+  {
+    id: 'linkedin',
+    name: 'LinkedIn Premium',
+    group: 'IA & Cloud',
+    category: 'Subscrições Digitais',
+    defaultAmount: 29.99,
+    defaultCycle: 'monthly',
+    logo: require('../../assets/brands/linkedin.png'),
+    keywords: 'carreira emprego trabalho',
+  },
 
-  // Ginásios Portugueses
+  // ==========================================
+  // GINÁSIOS PORTUGUESES
+  // ==========================================
+  {
+    id: 'be-fit',
+    name: 'Be-Fit',
+    group: 'Ginásios PT',
+    category: 'Ginásio & Saúde',
+    defaultAmount: 29.9,
+    defaultCycle: 'monthly',
+    logo: require('../../assets/brands/be-fit.png'),
+    keywords: 'befit ginasio treino fitness portugal',
+  },
   {
     id: 'solinca',
     name: 'Solinca',
@@ -226,16 +509,6 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     defaultCycle: 'monthly',
     logo: require('../../assets/brands/solinca.png'),
     keywords: 'ginasio treino fitness health club',
-  },
-  {
-    id: 'fitness-hut',
-    name: 'Fitness Hut',
-    group: 'Ginásios PT',
-    category: 'Ginásio & Saúde',
-    defaultAmount: 34.9,
-    defaultCycle: 'monthly',
-    logo: require('../../assets/brands/fitness-hut.png'),
-    keywords: 'ginasio treino vivagym',
   },
   {
     id: 'fitness-up',
@@ -248,14 +521,24 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     keywords: 'ginasio treino fitness',
   },
   {
-    id: 'holmes-place',
-    name: 'Holmes Place',
+    id: 'fitness-hut',
+    name: 'Fitness Hut',
     group: 'Ginásios PT',
     category: 'Ginásio & Saúde',
-    defaultAmount: 65.0,
+    defaultAmount: 34.9,
     defaultCycle: 'monthly',
-    logo: require('../../assets/brands/holmes-place.png'),
-    keywords: 'ginasio piscina spa health club',
+    logo: require('../../assets/brands/fitness-hut.png'),
+    keywords: 'ginasio treino vivagym',
+  },
+  {
+    id: 'vivagym',
+    name: 'VivaGym',
+    group: 'Ginásios PT',
+    category: 'Ginásio & Saúde',
+    defaultAmount: 32.9,
+    defaultCycle: 'monthly',
+    logo: require('../../assets/brands/vivagym.png'),
+    keywords: 'ginasio treino fitness',
   },
   {
     id: 'fitness-factory',
@@ -278,6 +561,16 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     keywords: 'ginasio treino fitness',
   },
   {
+    id: 'holmes-place',
+    name: 'Holmes Place',
+    group: 'Ginásios PT',
+    category: 'Ginásio & Saúde',
+    defaultAmount: 65.0,
+    defaultCycle: 'monthly',
+    logo: require('../../assets/brands/holmes-place.png'),
+    keywords: 'ginasio piscina spa health club',
+  },
+  {
     id: 'element',
     name: 'Element Ginásio',
     group: 'Ginásios PT',
@@ -286,16 +579,6 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     defaultCycle: 'monthly',
     logo: require('../../assets/brands/element.png'),
     keywords: 'ginasio low cost treino',
-  },
-  {
-    id: 'vivagym',
-    name: 'VivaGym',
-    group: 'Ginásios PT',
-    category: 'Ginásio & Saúde',
-    defaultAmount: 32.9,
-    defaultCycle: 'monthly',
-    logo: require('../../assets/brands/vivagym.png'),
-    keywords: 'ginasio treino fitness',
   },
   {
     id: 'pump-fitness',
@@ -308,7 +591,56 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     keywords: 'ginasio treino fitness',
   },
 
-  // Telecomunicações Portuguesas
+  // ==========================================
+  // CLUBES & DESPORTO (PORTUGAL)
+  // ==========================================
+  {
+    id: 'sporting',
+    name: 'Sócio Sporting',
+    nameEn: 'Sporting CP Membership',
+    group: 'Clubes & Desporto',
+    category: 'Outros',
+    defaultAmount: 13.0,
+    defaultCycle: 'monthly',
+    logo: require('../../assets/brands/sporting.png'),
+    keywords: 'sporting cp scp quotas futebol socio alvalade leao',
+  },
+  {
+    id: 'benfica',
+    name: 'Sócio Benfica',
+    nameEn: 'SL Benfica Membership',
+    group: 'Clubes & Desporto',
+    category: 'Outros',
+    defaultAmount: 13.0,
+    defaultCycle: 'monthly',
+    logo: require('../../assets/brands/benfica.png'),
+    keywords: 'slb benfica quotas futebol socio luz aguia',
+  },
+  {
+    id: 'fc-porto',
+    name: 'Sócio FC Porto',
+    nameEn: 'FC Porto Membership',
+    group: 'Clubes & Desporto',
+    category: 'Outros',
+    defaultAmount: 12.0,
+    defaultCycle: 'monthly',
+    logo: require('../../assets/brands/fc-porto.png'),
+    keywords: 'fcp porto quotas futebol socio dragao',
+  },
+  {
+    id: 'strava',
+    name: 'Strava',
+    group: 'Clubes & Desporto',
+    category: 'Ginásio & Saúde',
+    defaultAmount: 7.99,
+    defaultCycle: 'monthly',
+    logo: require('../../assets/brands/strava.png'),
+    keywords: 'corrida ciclismo treino running bike',
+  },
+
+  // ==========================================
+  // TELECOMUNICAÇÕES PORTUGUESAS
+  // ==========================================
   {
     id: 'meo',
     name: 'MEO',
@@ -380,7 +712,29 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     keywords: 'telemovel fibra meo',
   },
 
-  // Transportes Portugueses
+  // ==========================================
+  // TRANSPORTES PORTUGUESES
+  // ==========================================
+  {
+    id: 'uber-one',
+    name: 'Uber One',
+    group: 'Transportes PT',
+    category: 'Transportes',
+    defaultAmount: 4.99,
+    defaultCycle: 'monthly',
+    logo: require('../../assets/brands/uber-one.png'),
+    keywords: 'uber eats viagens comida entrega',
+  },
+  {
+    id: 'bolt',
+    name: 'Bolt Plus',
+    group: 'Transportes PT',
+    category: 'Transportes',
+    defaultAmount: 4.99,
+    defaultCycle: 'monthly',
+    logo: require('../../assets/brands/bolt.png'),
+    keywords: 'bolt food viagens comida entrega tvde',
+  },
   {
     id: 'navegante',
     name: 'Passe Navegante',
@@ -421,18 +775,10 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     logo: require('../../assets/brands/via-verde.png'),
     keywords: 'portagens estacionamento carro autoestrada',
   },
-  {
-    id: 'uber-one',
-    name: 'Uber One',
-    group: 'Transportes PT',
-    category: 'Transportes',
-    defaultAmount: 4.99,
-    defaultCycle: 'monthly',
-    logo: require('../../assets/brands/uber-one.png'),
-    keywords: 'uber eats viagens comida entrega',
-  },
 
-  // Gaming & Outros
+  // ==========================================
+  // GAMING & OUTROS
+  // ==========================================
   {
     id: 'ps-plus',
     name: 'PlayStation Plus',
@@ -464,6 +810,36 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
     keywords: 'nintendo switch jogos',
   },
   {
+    id: 'discord',
+    name: 'Discord Nitro',
+    group: 'Gaming & Outros',
+    category: 'Subscrições Digitais',
+    defaultAmount: 9.99,
+    defaultCycle: 'monthly',
+    logo: require('../../assets/brands/discord.png'),
+    keywords: 'chat jogos comunidade nitro',
+  },
+  {
+    id: 'duolingo',
+    name: 'Super Duolingo',
+    group: 'Gaming & Outros',
+    category: 'Subscrições Digitais',
+    defaultAmount: 7.99,
+    defaultCycle: 'monthly',
+    logo: require('../../assets/brands/duolingo.png'),
+    keywords: 'linguas idiomas aprender educacao',
+  },
+  {
+    id: 'revolut',
+    name: 'Revolut (Plus / Metal)',
+    group: 'Gaming & Outros',
+    category: 'Outros',
+    defaultAmount: 9.99,
+    defaultCycle: 'monthly',
+    logo: require('../../assets/brands/revolut.png'),
+    keywords: 'banco cartao plano metal premium plus',
+  },
+  {
     id: 'glovo-prime',
     name: 'Glovo Prime',
     group: 'Gaming & Outros',
@@ -476,6 +852,7 @@ export const SUBSCRIPTION_PRESETS: SubscriptionPreset[] = [
   {
     id: 'seguro-saude',
     name: 'Seguro de Saúde (Médis)',
+    nameEn: 'Health Insurance (Médis)',
     group: 'Gaming & Outros',
     category: 'Ginásio & Saúde',
     defaultAmount: 35.0,
@@ -510,14 +887,16 @@ export function getPresetById(id?: string): SubscriptionPreset | undefined {
 export const FEATURED_PRESET_IDS: string[] = [
   'spotify',
   'netflix',
+  'amazon-prime',
   'google-ai-pro',
-  'chatgpt-plus',
-  'solinca',
-  'fitness-up',
-  'fitness-factory',
+  'stats-fm',
+  'uber-one',
+  'be-fit',
+  'sporting',
+  'casa-renda',
+  'luz-gas',
+  'agua',
   'meo',
-  'vodafone',
   'digi',
-  'navegante',
   'icloud-plus',
 ];

@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSubscriptions } from '../context/SubscriptionsContext';
 import {
+  getPresetDisplayName,
   PRESET_GROUPS,
   type PresetGroup,
   SUBSCRIPTION_PRESETS,
@@ -36,7 +37,7 @@ export const PresetPickerModal: React.FC<PresetPickerModalProps> = ({
   onSelectPreset,
   onSelectCustom,
 }) => {
-  const { colors, t } = useSubscriptions();
+  const { colors, settings, t } = useSubscriptions();
   const [query, setQuery] = useState('');
   const [activeGroup, setActiveGroup] = useState<PresetGroup | 'ALL'>('ALL');
 
@@ -50,7 +51,7 @@ export const PresetPickerModal: React.FC<PresetPickerModalProps> = ({
         return true;
       }
       const haystack =
-        `${item.name} ${item.group} ${t.presetGroups[item.group]} ${item.category} ${t.categories[item.category]} ${item.keywords ?? ''}`.toLowerCase();
+        `${item.name} ${item.nameEn ?? ''} ${item.group} ${t.presetGroups[item.group]} ${item.category} ${t.categories[item.category]} ${item.keywords ?? ''}`.toLowerCase();
       return haystack.includes(q);
     });
   }, [query, activeGroup, t]);
@@ -232,7 +233,7 @@ export const PresetPickerModal: React.FC<PresetPickerModalProps> = ({
 
                 <View style={styles.rowInfo}>
                   <Text style={[styles.rowName, { color: colors.textPrimary }]}>
-                    {item.name}
+                    {getPresetDisplayName(item, settings.language)}
                   </Text>
                   <Text
                     style={[styles.rowMeta, { color: colors.textSecondary }]}

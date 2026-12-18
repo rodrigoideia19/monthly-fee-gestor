@@ -42,9 +42,9 @@ export const ServiceAvatar: React.FC<ServiceAvatarProps> = ({
     );
   }
 
-  // 2. Logótipo oficial da app predefinida
+  // 2. Logótipo oficial da app predefinida ou ícone específico de conta fixa (Água, Luz, Casa...)
   const preset = getPresetById(presetId);
-  if (preset) {
+  if (preset?.logo) {
     return (
       <Image
         source={preset.logo}
@@ -60,6 +60,28 @@ export const ServiceAvatar: React.FC<ServiceAvatarProps> = ({
         ]}
         resizeMode="cover"
       />
+    );
+  }
+
+  if (preset?.icon) {
+    return (
+      <View
+        style={[
+          styles.box,
+          {
+            width: size,
+            height: size,
+            borderRadius: radius,
+            backgroundColor: preset.iconBg ?? colors.primarySoft,
+          },
+        ]}
+      >
+        <Ionicons
+          name={preset.icon}
+          size={Math.round(size * 0.48)}
+          color={preset.iconColor ?? colors.primary}
+        />
+      </View>
     );
   }
 

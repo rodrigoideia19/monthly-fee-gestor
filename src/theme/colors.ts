@@ -151,6 +151,11 @@ export const CATEGORY_META: Record<
     color: '#F59E0B',
     bg: 'rgba(245, 158, 11, 0.15)',
   },
+  'Casa & Contas': {
+    icon: 'home-outline',
+    color: '#F97316',
+    bg: 'rgba(249, 115, 22, 0.15)',
+  },
   Outros: {
     icon: 'grid-outline',
     color: '#A855F7',

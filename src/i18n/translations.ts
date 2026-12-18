@@ -379,7 +379,7 @@ const PT_TRANSLATIONS: Translations = {
     'Esta ação elimina todas as tuas mensalidades guardadas e cancela todos os lembretes. Recomenda-se exportar uma cópia de segurança primeiro.',
   clearAllConfirmBtn: 'Apagar tudo',
   footerLocalNote:
-    'Mensalidades v1.2.0 · Dados guardados 100% localmente no dispositivo',
+    'Mensalidades v1.2.1 · Dados guardados 100% localmente no dispositivo',
 
   jsonModalExportTitle: 'Cópia de segurança (JSON)',
   jsonModalImportTitle: 'Importar (Colar JSON)',
@@ -404,6 +404,7 @@ const PT_TRANSLATIONS: Translations = {
       : `Foram importadas ${c} mensalidades.`,
 
   categories: {
+    'Casa & Contas': 'Casa & Contas',
     'Subscrições Digitais': 'Subscrições Digitais',
     Telecomunicações: 'Telecomunicações',
     'Ginásio & Saúde': 'Ginásio & Saúde',
@@ -416,9 +417,11 @@ const PT_TRANSLATIONS: Translations = {
     'A cancelar': 'A cancelar',
   },
   presetGroups: {
+    'Casa & Contas': 'Casa & Contas',
     'Streaming & Música': 'Streaming & Música',
     'IA & Cloud': 'IA & Cloud',
     'Ginásios PT': 'Ginásios PT',
+    'Clubes & Desporto': 'Clubes & Desporto',
     'Telecomunicações PT': 'Telecomunicações PT',
     'Transportes PT': 'Transportes PT',
     'Gaming & Outros': 'Gaming & Outros',
@@ -609,7 +612,7 @@ const EN_TRANSLATIONS: Translations = {
     'This removes all saved subscriptions and cancels all reminders. Exporting a JSON backup first is recommended.',
   clearAllConfirmBtn: 'Delete all',
   footerLocalNote:
-    'Mensalidades v1.2.0 · Data stored 100% locally on your device',
+    'Mensalidades v1.2.1 · Data stored 100% locally on your device',
 
   jsonModalExportTitle: 'JSON Backup',
   jsonModalImportTitle: 'Import (Paste JSON)',
@@ -632,6 +635,7 @@ const EN_TRANSLATIONS: Translations = {
     c === 1 ? '1 subscription imported.' : `${c} subscriptions imported.`,
 
   categories: {
+    'Casa & Contas': 'Home & Bills',
     'Subscrições Digitais': 'Digital Subscriptions',
     Telecomunicações: 'Telecoms',
     'Ginásio & Saúde': 'Gym & Health',
@@ -644,9 +648,11 @@ const EN_TRANSLATIONS: Translations = {
     'A cancelar': 'To cancel',
   },
   presetGroups: {
+    'Casa & Contas': 'Home & Bills',
     'Streaming & Música': 'Streaming & Music',
     'IA & Cloud': 'AI & Cloud',
     'Ginásios PT': 'Gyms (PT)',
+    'Clubes & Desporto': 'Clubs & Sports',
     'Telecomunicações PT': 'Telecoms (PT)',
     'Transportes PT': 'Transport (PT)',
     'Gaming & Outros': 'Gaming & Other',

@@ -20,6 +20,7 @@ import { useSubscriptions } from '../context/SubscriptionsContext';
 import {
   FEATURED_PRESET_IDS,
   getPresetById,
+  getPresetDisplayName,
   SUBSCRIPTION_PRESETS,
   type SubscriptionPreset,
 } from '../data/presets';
@@ -125,7 +126,7 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
     }
     setPresetId(preset.id);
     setCustomImage(undefined);
-    setName(preset.name);
+    setName(getPresetDisplayName(preset, settings.language));
     setAmountText(preset.defaultAmount.toFixed(2).replace('.', ','));
     setBillingCycle(preset.defaultCycle);
     setCategory(preset.category);
@@ -390,7 +391,7 @@ export const SubscriptionFormModal: React.FC<SubscriptionFormModalProps> = ({
                           selected && { fontWeight: '700' },
                         ]}
                       >
-                        {preset.name}
+                        {getPresetDisplayName(preset, settings.language)}
                       </Text>
                     </Pressable>
                   );
