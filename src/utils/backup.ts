@@ -1,3 +1,4 @@
+import type { DebtItem, DebtProviderId, DebtType } from '../types/debt';
 import type {
   AppSettings,
   BackupPayload,
@@ -9,10 +10,18 @@ import type {
 import { CATEGORIES, STATUSES } from '../types/subscription';
 
 const VALID_CYCLES: BillingCycle[] = ['monthly', 'annual'];
+const VALID_DEBT_TYPES: DebtType[] = ['person', 'installment'];
+const VALID_DEBT_PROVIDERS: DebtProviderId[] = [
+  'klarna',
+  'paypal',
+  'scalapay',
+  'revolut',
+];
 
 export function createBackupJson(
   subscriptions: Subscription[],
   settings: AppSettings,
+  debts: DebtItem[] = [],
 ): string {
   const payload: BackupPayload = {
     version: 1,
@@ -20,6 +29,7 @@ export function createBackupJson(
     appName: 'Mensalidades',
     settings,
     subscriptions,
+    debts,
   };
   return JSON.stringify(payload, null, 2);
 }
@@ -27,6 +37,7 @@ export function createBackupJson(
 export interface ParsedBackupResult {
   subscriptions: Subscription[];
   settings?: Partial<AppSettings>;
+  debts?: DebtItem[];
 }
 
 /**
@@ -43,6 +54,7 @@ export function parseBackupJson(rawJson: string): ParsedBackupResult {
 
   let rawSubscriptions: unknown;
   let rawSettings: unknown;
+  let rawDebts: unknown;
 
   if (Array.isArray(parsed)) {
     rawSubscriptions = parsed;
@@ -50,6 +62,7 @@ export function parseBackupJson(rawJson: string): ParsedBackupResult {
     const obj = parsed as Record<string, unknown>;
     rawSubscriptions = obj.subscriptions;
     rawSettings = obj.settings;
+    rawDebts = obj.debts;
   }
 
   if (!Array.isArray(rawSubscriptions)) {
@@ -201,8 +214,93 @@ export function parseBackupJson(rawJson: string): ParsedBackupResult {
     }
   }
 
+  let sanitizedDebts: DebtItem[] | undefined;
+  if (Array.isArray(rawDebts)) {
+    sanitizedDebts = [];
+    for (let i = 0; i < rawDebts.length; i++) {
+      const item = rawDebts[i];
+      if (!item || typeof item !== 'object') {
+        continue;
+      }
+      const rec = item as Record<string, unknown>;
+      const creditor =
+        typeof rec.creditor === 'string' ? rec.creditor.trim() : '';
+      const totalAmount = Number(rec.totalAmount);
+      if (!creditor || !Number.isFinite(totalAmount) || totalAmount <= 0) {
+        continue;
+      }
+      const type: DebtType = VALID_DEBT_TYPES.includes(rec.type as DebtType)
+        ? (rec.type as DebtType)
+        : 'person';
+      const paidAmountRaw = Number(rec.paidAmount ?? 0);
+      const settled = Boolean(rec.settled);
+      const paidAmount = settled
+        ? Math.round(totalAmount * 100) / 100
+        : Number.isFinite(paidAmountRaw) && paidAmountRaw >= 0
+          ? Math.min(totalAmount, Math.round(paidAmountRaw * 100) / 100)
+          : 0;
+      const totalInstallments =
+        type === 'installment' &&
+        Number.isFinite(Number(rec.totalInstallments)) &&
+        Number(rec.totalInstallments) >= 1
+          ? Math.floor(Number(rec.totalInstallments))
+          : undefined;
+      const paidInstallments =
+        type === 'installment' && totalInstallments
+          ? Math.max(
+              0,
+              Math.min(
+                totalInstallments,
+                Math.floor(Number(rec.paidInstallments ?? 0)),
+              ),
+            )
+          : undefined;
+      const providerId = VALID_DEBT_PROVIDERS.includes(
+        rec.providerId as DebtProviderId,
+      )
+        ? (rec.providerId as DebtProviderId)
+        : undefined;
+
+      sanitizedDebts.push({
+        id:
+          typeof rec.id === 'string' && rec.id.trim()
+            ? rec.id.trim()
+            : `debt_${Date.now()}_${i}`,
+        creditor,
+        description:
+          typeof rec.description === 'string' && rec.description.trim()
+            ? rec.description.trim()
+            : undefined,
+        type,
+        totalAmount: Math.round(totalAmount * 100) / 100,
+        paidAmount,
+        totalInstallments,
+        paidInstallments,
+        nextDueDate:
+          typeof rec.nextDueDate === 'string' && rec.nextDueDate.trim()
+            ? rec.nextDueDate.trim()
+            : undefined,
+        paymentMethod:
+          typeof rec.paymentMethod === 'string' && rec.paymentMethod.trim()
+            ? rec.paymentMethod.trim()
+            : undefined,
+        providerId,
+        notes:
+          typeof rec.notes === 'string' && rec.notes.trim()
+            ? rec.notes.trim()
+            : undefined,
+        settled,
+        settledAt:
+          typeof rec.settledAt === 'string' ? rec.settledAt : undefined,
+        createdAt: typeof rec.createdAt === 'string' ? rec.createdAt : nowIso,
+        updatedAt: typeof rec.updatedAt === 'string' ? rec.updatedAt : nowIso,
+      });
+    }
+  }
+
   return {
     subscriptions: sanitized,
     settings: parsedSettings,
+    debts: sanitizedDebts,
   };
 }

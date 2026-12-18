@@ -9,6 +9,7 @@ export interface Translations {
   // Navegação principal
   appTitle: string;
   tabHome: string;
+  tabDebts: string;
   tabSettings: string;
   btnNew: string;
 
@@ -188,6 +189,67 @@ export interface Translations {
   backupRestoredTitle: string;
   backupRestoredBody: (count: number) => string;
 
+  // Aba Dívidas & Prestações
+  debtsTitle: string;
+  debtsSubtitle: string;
+  debtsTotalRemaining: string;
+  debtsPendingBadge: (count: number) => string;
+  debtsPeopleLabel: string;
+  debtsInstallmentsLabel: string;
+  debtsTabPending: string;
+  debtsTabSettled: string;
+  debtsEmptyTitle: string;
+  debtsEmptySub: string;
+  debtsAddFirstCta: string;
+  debtsAllSettledTitle: string;
+  debtsAllSettledSub: string;
+  debtsNoSettledTitle: string;
+  debtsNoSettledSub: string;
+  debtsPayInstallmentBtn: (nextIndex: number, total: number, amount: string) => string;
+  debtsPayPartialBtn: string;
+  debtsSettleBtn: string;
+  debtsSettledBadge: string;
+  debtsInstallmentsProgress: (paid: number, total: number) => string;
+  debtsPaidOfTotal: (paid: string, total: string) => string;
+  debtsDeleteAlertTitle: string;
+  debtsDeleteAlertBody: (name: string) => string;
+  debtFormNewTitle: string;
+  debtFormEditTitle: string;
+  debtTypeLabel: string;
+  debtTypePerson: string;
+  debtTypeInstallment: string;
+  debtQuickProvidersLabel: string;
+  debtOtherStoreOption: string;
+  debtCreditorPersonLabel: string;
+  debtCreditorPersonPlaceholder: string;
+  debtCreditorStoreLabel: string;
+  debtCreditorStorePlaceholder: string;
+  debtDescriptionLabel: string;
+  debtDescriptionPlaceholder: string;
+  debtTotalAmountLabel: string;
+  debtAlreadyPaidLabel: string;
+  debtInstallmentsCountLabel: string;
+  debtPaidInstallmentsLabel: string;
+  debtInstallmentPreview: (count: number, perInst: string, remaining: string) => string;
+  debtNextDueDateLabel: string;
+  debtNoDate: string;
+  debtDateToday: string;
+  debtDateIn7Days: string;
+  debtDateEndOfMonth: string;
+  debtDatePlaceholder: string;
+  debtValidationCreditor: string;
+  debtValidationAmount: string;
+  debtValidationInstallments: string;
+  debtValidationDate: string;
+  debtSaveBtn: string;
+  debtSaveChangesBtn: string;
+  debtDeleteThisBtn: string;
+  debtPartialModalTitle: string;
+  debtPartialRemainingHint: (remaining: string) => string;
+  debtPartialAmountLabel: string;
+  debtPartialConfirmBtn: string;
+  debtPartialFullBtn: string;
+
   // Traduções de domínio
   categories: Record<SubscriptionCategory, string>;
   statuses: Record<SubscriptionStatus, string>;
@@ -198,6 +260,7 @@ export interface Translations {
 const PT_TRANSLATIONS: Translations = {
   appTitle: 'Mensalidades',
   tabHome: 'Início',
+  tabDebts: 'Dívidas',
   tabSettings: 'Definições',
   btnNew: 'Nova',
 
@@ -379,7 +442,7 @@ const PT_TRANSLATIONS: Translations = {
     'Esta ação elimina todas as tuas mensalidades guardadas e cancela todos os lembretes. Recomenda-se exportar uma cópia de segurança primeiro.',
   clearAllConfirmBtn: 'Apagar tudo',
   footerLocalNote:
-    'Mensalidades v1.2.2 · Dados guardados 100% localmente no dispositivo',
+    'Mensalidades v1.3.0 · Dados guardados 100% localmente no dispositivo',
 
   jsonModalExportTitle: 'Cópia de segurança (JSON)',
   jsonModalImportTitle: 'Importar (Colar JSON)',
@@ -402,6 +465,71 @@ const PT_TRANSLATIONS: Translations = {
     c === 1
       ? 'Foi importada 1 mensalidade.'
       : `Foram importadas ${c} mensalidades.`,
+
+  debtsTitle: 'Dívidas',
+  debtsSubtitle: 'Pessoas e pagamentos em prestações',
+  debtsTotalRemaining: 'Total em falta',
+  debtsPendingBadge: (c) => (c === 1 ? '1 pendente' : `${c} pendentes`),
+  debtsPeopleLabel: 'A pessoas',
+  debtsInstallmentsLabel: 'Prestações (Klarna...)',
+  debtsTabPending: 'Em falta',
+  debtsTabSettled: 'Liquidadas',
+  debtsEmptyTitle: 'Sem dívidas registadas',
+  debtsEmptySub:
+    'Regista facilmente dinheiro que deves a amigos/família ou compras em prestações como Klarna, PayPal 3x ou lojas.',
+  debtsAddFirstCta: 'Adicionar primeira dívida',
+  debtsAllSettledTitle: 'Sem dívidas em falta!',
+  debtsAllSettledSub: 'Todas as tuas contas estão liquidadas.',
+  debtsNoSettledTitle: 'Ainda sem histórico liquidado',
+  debtsNoSettledSub:
+    'Quando liquidares uma dívida ou terminares as prestações, ela aparece aqui.',
+  debtsPayInstallmentBtn: (next, total, amount) =>
+    `Pagar ${next}/${total} (${amount})`,
+  debtsPayPartialBtn: 'Abater',
+  debtsSettleBtn: 'Liquidar',
+  debtsSettledBadge: 'Liquidada',
+  debtsInstallmentsProgress: (paid, total) => `${paid}/${total} pagas`,
+  debtsPaidOfTotal: (paid, total) => `Pago ${paid} de ${total}`,
+  debtsDeleteAlertTitle: 'Apagar registo',
+  debtsDeleteAlertBody: (name) =>
+    `Tens a certeza de que queres apagar "${name}"? Esta ação não pode ser anulada.`,
+  debtFormNewTitle: 'Nova dívida / prestação',
+  debtFormEditTitle: 'Editar dívida',
+  debtTypeLabel: 'Tipo',
+  debtTypePerson: 'Pessoa',
+  debtTypeInstallment: 'Prestações (Klarna...)',
+  debtQuickProvidersLabel: 'Serviço rápido',
+  debtOtherStoreOption: 'Outra loja',
+  debtCreditorPersonLabel: 'A quem deves? *',
+  debtCreditorPersonPlaceholder: 'Ex: João, Mãe, Maria...',
+  debtCreditorStoreLabel: 'Serviço ou loja *',
+  debtCreditorStorePlaceholder: 'Ex: Klarna, PayPal 3x, Worten...',
+  debtDescriptionLabel: 'Motivo / artigo (opcional)',
+  debtDescriptionPlaceholder: 'Ex: Jantar sexta, Ténis Nike, Viagem...',
+  debtTotalAmountLabel: 'Valor total (€) *',
+  debtAlreadyPaidLabel: 'Já pago (€)',
+  debtInstallmentsCountLabel: 'Nº prestações',
+  debtPaidInstallmentsLabel: 'Já pagas',
+  debtInstallmentPreview: (count, perInst, rem) =>
+    `${count}x de ${perInst} · Em falta: ${rem}`,
+  debtNextDueDateLabel: 'Próxima data de pagamento (opcional)',
+  debtNoDate: 'Sem data',
+  debtDateToday: 'Hoje',
+  debtDateIn7Days: 'Em 7 dias',
+  debtDateEndOfMonth: 'Fim do mês',
+  debtDatePlaceholder: 'DD/MM/AAAA',
+  debtValidationCreditor: 'Indica o nome da pessoa ou loja/serviço.',
+  debtValidationAmount: 'Introduz um valor total superior a 0 €.',
+  debtValidationInstallments: 'Indica entre 2 e 60 prestações.',
+  debtValidationDate: 'Usa o formato DD/MM/AAAA (ex: 25/12/2026) ou deixa vazio.',
+  debtSaveBtn: 'Adicionar dívida',
+  debtSaveChangesBtn: 'Guardar alterações',
+  debtDeleteThisBtn: 'Apagar este registo',
+  debtPartialModalTitle: 'Abater valor',
+  debtPartialRemainingHint: (rem) => `Valor ainda em falta: ${rem}`,
+  debtPartialAmountLabel: 'Quanto pagaste agora (€)?',
+  debtPartialConfirmBtn: 'Registar pagamento',
+  debtPartialFullBtn: 'Liquidar tudo',
 
   categories: {
     'Casa & Contas': 'Casa & Contas',
@@ -430,6 +558,8 @@ const PT_TRANSLATIONS: Translations = {
     'Cartão principal': 'Cartão principal',
     'MB WAY': 'MB WAY',
     'Débito direto': 'Débito direto',
+    Transferência: 'Transferência',
+    Dinheiro: 'Dinheiro',
     PayPal: 'PayPal',
   },
 };
@@ -437,6 +567,7 @@ const PT_TRANSLATIONS: Translations = {
 const EN_TRANSLATIONS: Translations = {
   appTitle: 'Subscriptions',
   tabHome: 'Home',
+  tabDebts: 'Debts',
   tabSettings: 'Settings',
   btnNew: 'New',
 
@@ -612,7 +743,7 @@ const EN_TRANSLATIONS: Translations = {
     'This removes all saved subscriptions and cancels all reminders. Exporting a JSON backup first is recommended.',
   clearAllConfirmBtn: 'Delete all',
   footerLocalNote:
-    'Mensalidades v1.2.2 · Data stored 100% locally on your device',
+    'Mensalidades v1.3.0 · Data stored 100% locally on your device',
 
   jsonModalExportTitle: 'JSON Backup',
   jsonModalImportTitle: 'Import (Paste JSON)',
@@ -633,6 +764,71 @@ const EN_TRANSLATIONS: Translations = {
   backupRestoredTitle: 'Data restored',
   backupRestoredBody: (c) =>
     c === 1 ? '1 subscription imported.' : `${c} subscriptions imported.`,
+
+  debtsTitle: 'Debts',
+  debtsSubtitle: 'People & instalment plans',
+  debtsTotalRemaining: 'Total remaining',
+  debtsPendingBadge: (c) => (c === 1 ? '1 pending' : `${c} pending`),
+  debtsPeopleLabel: 'Owed to people',
+  debtsInstallmentsLabel: 'Instalments (Klarna...)',
+  debtsTabPending: 'Pending',
+  debtsTabSettled: 'Settled',
+  debtsEmptyTitle: 'No debts recorded',
+  debtsEmptySub:
+    'Easily track money owed to friends/family or split purchases like Klarna, PayPal Pay in 3, or store plans.',
+  debtsAddFirstCta: 'Add first debt',
+  debtsAllSettledTitle: 'All settled up!',
+  debtsAllSettledSub: 'You have no pending debts or instalments.',
+  debtsNoSettledTitle: 'No settled history yet',
+  debtsNoSettledSub:
+    'Once you settle a debt or finish all instalments, it will show up here.',
+  debtsPayInstallmentBtn: (next, total, amount) =>
+    `Pay ${next}/${total} (${amount})`,
+  debtsPayPartialBtn: 'Pay part',
+  debtsSettleBtn: 'Settle',
+  debtsSettledBadge: 'Settled',
+  debtsInstallmentsProgress: (paid, total) => `${paid}/${total} paid`,
+  debtsPaidOfTotal: (paid, total) => `Paid ${paid} of ${total}`,
+  debtsDeleteAlertTitle: 'Delete entry',
+  debtsDeleteAlertBody: (name) =>
+    `Are you sure you want to delete "${name}"? This cannot be undone.`,
+  debtFormNewTitle: 'New debt / instalment',
+  debtFormEditTitle: 'Edit debt',
+  debtTypeLabel: 'Type',
+  debtTypePerson: 'Person',
+  debtTypeInstallment: 'Instalments (Klarna...)',
+  debtQuickProvidersLabel: 'Quick provider',
+  debtOtherStoreOption: 'Other store',
+  debtCreditorPersonLabel: 'Who do you owe? *',
+  debtCreditorPersonPlaceholder: 'e.g. John, Mum, Sarah...',
+  debtCreditorStoreLabel: 'Provider or store *',
+  debtCreditorStorePlaceholder: 'e.g. Klarna, PayPal 3x, Apple...',
+  debtDescriptionLabel: 'Reason / item (optional)',
+  debtDescriptionPlaceholder: 'e.g. Friday dinner, Nike sneakers, Flight...',
+  debtTotalAmountLabel: 'Total amount (€) *',
+  debtAlreadyPaidLabel: 'Already paid (€)',
+  debtInstallmentsCountLabel: 'Instalments',
+  debtPaidInstallmentsLabel: 'Paid so far',
+  debtInstallmentPreview: (count, perInst, rem) =>
+    `${count}x of ${perInst} · Remaining: ${rem}`,
+  debtNextDueDateLabel: 'Next due date (optional)',
+  debtNoDate: 'No date',
+  debtDateToday: 'Today',
+  debtDateIn7Days: 'In 7 days',
+  debtDateEndOfMonth: 'End of month',
+  debtDatePlaceholder: 'DD/MM/YYYY',
+  debtValidationCreditor: 'Please enter the person or store/provider name.',
+  debtValidationAmount: 'Please enter a total amount greater than €0.',
+  debtValidationInstallments: 'Please enter between 2 and 60 instalments.',
+  debtValidationDate: 'Use DD/MM/YYYY format (e.g. 25/12/2026) or leave blank.',
+  debtSaveBtn: 'Add debt',
+  debtSaveChangesBtn: 'Save changes',
+  debtDeleteThisBtn: 'Delete this entry',
+  debtPartialModalTitle: 'Record partial payment',
+  debtPartialRemainingHint: (rem) => `Remaining balance: ${rem}`,
+  debtPartialAmountLabel: 'How much did you pay now (€)?',
+  debtPartialConfirmBtn: 'Save payment',
+  debtPartialFullBtn: 'Settle full amount',
 
   categories: {
     'Casa & Contas': 'Home & Bills',
@@ -661,6 +857,8 @@ const EN_TRANSLATIONS: Translations = {
     'Cartão principal': 'Main card',
     'MB WAY': 'MB WAY',
     'Débito direto': 'Direct debit',
+    Transferência: 'Bank transfer',
+    Dinheiro: 'Cash',
     PayPal: 'PayPal',
   },
 };

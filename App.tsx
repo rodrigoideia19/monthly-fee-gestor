@@ -8,17 +8,19 @@ import {
   useSubscriptions,
 } from './src/context/SubscriptionsContext';
 import { DashboardScreen } from './src/screens/DashboardScreen';
+import { DebtsScreen } from './src/screens/DebtsScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { SubscriptionFormModal } from './src/screens/SubscriptionFormModal';
 import type { Subscription, SubscriptionInput } from './src/types/subscription';
 
-type ActiveTab = 'home' | 'settings';
+type ActiveTab = 'home' | 'debts' | 'settings';
 
 const MainShell: React.FC = () => {
   const {
     colors,
     isDark,
     t,
+    debtTotals,
     addSubscription,
     updateSubscription,
     deleteSubscription,
@@ -61,12 +63,14 @@ const MainShell: React.FC = () => {
       <View style={styles.content}>
         {activeTab === 'home' ? (
           <DashboardScreen onAddNew={openAddForm} onEdit={openEditForm} />
+        ) : activeTab === 'debts' ? (
+          <DebtsScreen />
         ) : (
           <SettingsScreen />
         )}
       </View>
 
-      {/* Barra de navegação inferior: Início | + | Definições */}
+      {/* Barra de navegação inferior limpa e simétrica: Início | Dívidas | Definições */}
       <SafeAreaView
         edges={['bottom']}
         style={[
@@ -103,19 +107,42 @@ const MainShell: React.FC = () => {
           </Pressable>
 
           <Pressable
-            onPress={openAddForm}
-            style={({ pressed }) => [
-              styles.centerAddBtn,
-              {
-                backgroundColor: colors.primary,
-                shadowColor: colors.primary,
-              },
-              pressed && { opacity: 0.85, transform: [{ scale: 0.96 }] },
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel={t.newSubscription}
+            onPress={() => setActiveTab('debts')}
+            style={styles.tabItem}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: activeTab === 'debts' }}
           >
-            <Ionicons name="add" size={26} color="#FFFFFF" />
+            <View style={styles.tabIconWrap}>
+              <Ionicons
+                name={activeTab === 'debts' ? 'wallet' : 'wallet-outline'}
+                size={22}
+                color={
+                  activeTab === 'debts' ? colors.primary : colors.textMuted
+                }
+              />
+              {debtTotals.pendingCount > 0 && (
+                <View
+                  style={[styles.tabBadge, { backgroundColor: colors.primary }]}
+                >
+                  <Text style={styles.tabBadgeText}>
+                    {debtTotals.pendingCount > 9
+                      ? '9+'
+                      : debtTotals.pendingCount}
+                  </Text>
+                </View>
+              )}
+            </View>
+            <Text
+              style={[
+                styles.tabLabel,
+                {
+                  color:
+                    activeTab === 'debts' ? colors.primary : colors.textMuted,
+                },
+              ]}
+            >
+              {t.tabDebts}
+            </Text>
           </Pressable>
 
           <Pressable
@@ -194,19 +221,27 @@ const styles = StyleSheet.create({
     gap: 3,
     paddingVertical: 4,
   },
+  tabIconWrap: {
+    position: 'relative',
+  },
+  tabBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -10,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 9,
+    fontWeight: '800',
+  },
   tabLabel: {
     fontSize: 11,
     fontWeight: '600',
-  },
-  centerAddBtn: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.32,
-    shadowRadius: 8,
-    elevation: 6,
   },
 });

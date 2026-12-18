@@ -1,6 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import type { DebtItem } from '../../types/debt';
 import type { AppSettings, Subscription } from '../../types/subscription';
 import { createBackupJson, parseBackupJson } from '../backup';
 import {
@@ -18,6 +19,13 @@ import {
   isDueWithinDays,
   sortByNextPaymentDate,
 } from '../dates';
+import {
+  applyInstallmentPayment,
+  applyPartialPayment,
+  calculateDebtTotals,
+  getDebtUrgency,
+  getRemainingAmount,
+} from '../debts';
 
 const baseSub = (overrides: Partial<Subscription>): Subscription => ({
   id: 'sub_1',
@@ -224,4 +232,80 @@ test('getDueUrgency classifica <=3 dias como urgent (vermelho) e 4..7 dias como 
     getDueUrgency(baseSub({ billingDay: 12, paidPeriods: ['2026-12'] }), ref),
     'none',
   );
+});
+
+test('dívidas: Klarna 3x avança prestações, data +1 mês e liquida automaticamente na 3ª', () => {
+  const klarna: DebtItem = {
+    id: 'd1',
+    creditor: 'Klarna',
+    description: 'Ténis Nike',
+    type: 'installment',
+    totalAmount: 120,
+    paidAmount: 40,
+    totalInstallments: 3,
+    paidInstallments: 1,
+    nextDueDate: '2026-01-31',
+    providerId: 'klarna',
+    settled: false,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  };
+
+  assert.equal(getRemainingAmount(klarna), 80);
+
+  // Paga 2ª prestação -> data ajusta 31 jan para 28 fev, faltam 40 €
+  const after2 = applyInstallmentPayment(klarna);
+  assert.equal(after2.paidInstallments, 2);
+  assert.equal(after2.paidAmount, 80);
+  assert.equal(after2.nextDueDate, '2026-02-28');
+  assert.equal(after2.settled, false);
+
+  // Paga 3ª prestação -> liquidada automaticamente
+  const after3 = applyInstallmentPayment(after2);
+  assert.equal(after3.paidInstallments, 3);
+  assert.equal(after3.paidAmount, 120);
+  assert.equal(after3.settled, true);
+  assert.equal(getRemainingAmount(after3), 0);
+});
+
+test('dívidas a pessoas: pagamento parcial, totais, urgência e backup JSON', () => {
+  const personDebt: DebtItem = {
+    id: 'd2',
+    creditor: 'João',
+    description: 'Jantar sexta',
+    type: 'person',
+    totalAmount: 50,
+    paidAmount: 0,
+    nextDueDate: '2026-12-20',
+    settled: false,
+    createdAt: '2026-12-01T00:00:00.000Z',
+    updatedAt: '2026-12-01T00:00:00.000Z',
+  };
+
+  const ref = new Date(2026, 11, 18); // 2 dias antes -> urgent (vermelho)
+  assert.equal(getDebtUrgency(personDebt, ref), 'urgent');
+
+  const partial = applyPartialPayment(personDebt, 20);
+  assert.equal(partial.paidAmount, 20);
+  assert.equal(getRemainingAmount(partial), 30);
+  assert.equal(partial.settled, false);
+
+  const totals = calculateDebtTotals([partial]);
+  assert.equal(totals.totalRemaining, 30);
+  assert.equal(totals.peopleRemaining, 30);
+  assert.equal(totals.installmentsRemaining, 0);
+
+  const settings: AppSettings = {
+    notificationsEnabled: true,
+    reminderHour: 9,
+    reminderDaysBefore: 2,
+    reminderRepeatCount: 1,
+    language: 'pt',
+    themeMode: 'dark',
+  };
+  const json = createBackupJson([], settings, [partial]);
+  const restored = parseBackupJson(json);
+  assert.equal(restored.debts?.length, 1);
+  assert.equal(restored.debts?.[0].creditor, 'João');
+  assert.equal(restored.debts?.[0].paidAmount, 20);
 });

@@ -1,3 +1,5 @@
+import type { DebtItem } from './debt';
+
 export type BillingCycle = 'monthly' | 'annual';
 
 export type AppLanguage = 'pt' | 'en';
@@ -65,6 +67,7 @@ export interface BackupPayload {
   appName: string;
   settings: AppSettings;
   subscriptions: Subscription[];
+  debts?: DebtItem[];
 }
 
 export const CATEGORIES: SubscriptionCategory[] = [
