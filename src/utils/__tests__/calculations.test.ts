@@ -67,6 +67,17 @@ test('calculateTotals soma mensais e inclui anuais divididas por 12', () => {
   assert.equal(totals.toCancelMonthlySavings, 5);
   // Ambas vencem em dezembro e nenhuma foi paga: 40 + 60 = 100 €
   assert.equal(totals.remainingMonthlyAmount, 100);
+  assert.equal(totals.paidThisMonthAmount, 0);
+
+  // Ao marcar MEO (40 €) como paga em dezembro, falta pagar desce para 60 € e pago sobe para 40 €
+  const subsAfterPaid: Subscription[] = [
+    { ...subs[0], paidPeriods: ['2026-12'] },
+    subs[1],
+  ];
+  const totalsAfterPaid = calculateTotals(subsAfterPaid, ref);
+  assert.equal(totalsAfterPaid.remainingMonthlyAmount, 60);
+  assert.equal(totalsAfterPaid.paidThisMonthAmount, 40);
+  assert.equal(totalsAfterPaid.monthlyTotal, 45);
 });
 
 test('formatEuro e parseEuroInput funcionam no formato PT-PT', () => {

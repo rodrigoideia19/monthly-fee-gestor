@@ -20,6 +20,8 @@ export interface Translations {
   includesAnnual: (count: number) => string;
   annualEstimated: string;
   remainingThisMonth: string;
+  paidThisMonth: string;
+  allPaidShort: string;
   toCancelSavingsPrefix: string;
   perMonth: string;
   perYear: string;
@@ -270,7 +272,9 @@ const PT_TRANSLATIONS: Translations = {
   includesAnnual: (c) =>
     c === 1 ? 'Inclui 1 anual (÷12)' : `Inclui ${c} anuais (÷12)`,
   annualEstimated: 'Anual estimado',
-  remainingThisMonth: 'Por pagar este mês',
+  remainingThisMonth: 'Falta pagar este mês',
+  paidThisMonth: 'Pago este mês',
+  allPaidShort: 'Tudo pago',
   toCancelSavingsPrefix: 'A cancelar: poupança de',
   perMonth: '/mês',
   perYear: '/ano',
@@ -442,7 +446,7 @@ const PT_TRANSLATIONS: Translations = {
     'Esta ação elimina todas as tuas mensalidades guardadas e cancela todos os lembretes. Recomenda-se exportar uma cópia de segurança primeiro.',
   clearAllConfirmBtn: 'Apagar tudo',
   footerLocalNote:
-    'Mensalidades v1.3.0 · Dados guardados 100% localmente no dispositivo',
+    'Mensalidades v1.3.1 · Dados guardados 100% localmente no dispositivo',
 
   jsonModalExportTitle: 'Cópia de segurança (JSON)',
   jsonModalImportTitle: 'Importar (Colar JSON)',
@@ -577,7 +581,9 @@ const EN_TRANSLATIONS: Translations = {
   includesAnnual: (c) =>
     c === 1 ? 'Includes 1 annual (÷12)' : `Includes ${c} annual (÷12)`,
   annualEstimated: 'Estimated annual',
-  remainingThisMonth: 'Due this month',
+  remainingThisMonth: 'Left to pay this month',
+  paidThisMonth: 'Paid this month',
+  allPaidShort: 'All paid',
   toCancelSavingsPrefix: 'To cancel: save',
   perMonth: '/mo',
   perYear: '/yr',
@@ -743,7 +749,7 @@ const EN_TRANSLATIONS: Translations = {
     'This removes all saved subscriptions and cancels all reminders. Exporting a JSON backup first is recommended.',
   clearAllConfirmBtn: 'Delete all',
   footerLocalNote:
-    'Mensalidades v1.3.0 · Data stored 100% locally on your device',
+    'Mensalidades v1.3.1 · Data stored 100% locally on your device',
 
   jsonModalExportTitle: 'JSON Backup',
   jsonModalImportTitle: 'Import (Paste JSON)',

@@ -30,6 +30,14 @@ export const SummaryHeader: React.FC<SummaryHeaderProps> = ({
   const hasUrgent = dueSoonSubscriptions.some(
     (sub) => getDueUrgency(sub) === 'urgent',
   );
+  const currentMonthTotal =
+    totals.paidThisMonthAmount + totals.remainingMonthlyAmount;
+  const paidRatio =
+    currentMonthTotal > 0
+      ? Math.min(1, totals.paidThisMonthAmount / currentMonthTotal)
+      : 0;
+  const isMonthSettled =
+    currentMonthTotal > 0 && totals.remainingMonthlyAmount <= 0;
 
   return (
     <View style={styles.container}>
@@ -77,6 +85,79 @@ export const SummaryHeader: React.FC<SummaryHeaderProps> = ({
           </Text>
         )}
 
+        {/* Destaque: Falta pagar este mês */}
+        <View
+          style={[
+            styles.remainingBox,
+            {
+              backgroundColor: isMonthSettled
+                ? colors.successSoft
+                : colors.surfaceElevated,
+              borderColor: isMonthSettled
+                ? colors.successBorder
+                : colors.borderSubtle,
+            },
+          ]}
+        >
+          <View style={styles.remainingTopRow}>
+            <View style={styles.remainingLabelWrap}>
+              <Ionicons
+                name={
+                  isMonthSettled
+                    ? 'checkmark-circle'
+                    : 'hourglass-outline'
+                }
+                size={15}
+                color={isMonthSettled ? colors.success : colors.primary}
+              />
+              <Text
+                style={[
+                  styles.remainingLabel,
+                  {
+                    color: isMonthSettled
+                      ? colors.successText
+                      : colors.textSecondary,
+                  },
+                ]}
+              >
+                {t.remainingThisMonth}
+              </Text>
+            </View>
+
+            <Text
+              style={[
+                styles.remainingValue,
+                {
+                  color: isMonthSettled
+                    ? colors.successText
+                    : colors.textPrimary,
+                },
+              ]}
+            >
+              {formatEuro(totals.remainingMonthlyAmount)}
+            </Text>
+          </View>
+
+          {currentMonthTotal > 0 && (
+            <View
+              style={[
+                styles.progressTrack,
+                { backgroundColor: colors.borderSubtle },
+              ]}
+            >
+              <View
+                style={[
+                  styles.progressFill,
+                  {
+                    backgroundColor: colors.success,
+                    width: `${Math.round(paidRatio * 100)}%`,
+                  },
+                ]}
+              />
+            </View>
+          )}
+        </View>
+
         <View
           style={[styles.metricsRow, { borderTopColor: colors.borderSubtle }]}
         >
@@ -98,10 +179,20 @@ export const SummaryHeader: React.FC<SummaryHeaderProps> = ({
 
           <View style={styles.metricBox}>
             <Text style={[styles.metricLabel, { color: colors.textMuted }]}>
-              {t.remainingThisMonth}
+              {t.paidThisMonth}
             </Text>
-            <Text style={[styles.metricValue, { color: colors.textPrimary }]}>
-              {formatEuro(totals.remainingMonthlyAmount)}
+            <Text
+              style={[
+                styles.metricValue,
+                {
+                  color:
+                    totals.paidThisMonthAmount > 0
+                      ? colors.successText
+                      : colors.textPrimary,
+                },
+              ]}
+            >
+              {formatEuro(totals.paidThisMonthAmount)}
             </Text>
           </View>
         </View>
@@ -263,11 +354,49 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 2,
   },
+  remainingBox: {
+    marginTop: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 15,
+    borderWidth: 1,
+    gap: 8,
+  },
+  remainingTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  remainingLabelWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 1,
+  },
+  remainingLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  remainingValue: {
+    fontSize: 20,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+  },
+  progressTrack: {
+    height: 5,
+    borderRadius: 999,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: 999,
+  },
   metricsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 18,
-    paddingTop: 16,
+    marginTop: 14,
+    paddingTop: 14,
     borderTopWidth: 1,
   },
   metricBox: {

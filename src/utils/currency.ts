@@ -55,6 +55,7 @@ export interface SubscriptionTotals {
   monthlyCount: number;
   annualCount: number;
   paidThisMonthCount: number;
+  paidThisMonthAmount: number;
   remainingMonthlyAmount: number;
   toCancelMonthlySavings: number;
 }
@@ -71,8 +72,10 @@ export function calculateTotals(
   let monthlyCount = 0;
   let annualCount = 0;
   let paidThisMonthCount = 0;
+  let paidThisMonthAmount = 0;
   let remainingMonthlyAmount = 0;
   let toCancelMonthlySavings = 0;
+  const currentMonth = referenceDate.getMonth() + 1;
 
   for (const sub of subscriptions) {
     const monthlyEq = getMonthlyEquivalent(sub);
@@ -88,16 +91,17 @@ export function calculateTotals(
     }
 
     const paid = isPaidForCurrentPeriod(sub, referenceDate);
+    const fallsInCurrentMonth =
+      sub.billingCycle === 'monthly' ||
+      (sub.billingMonth ?? currentMonth) === currentMonth;
+
     if (paid) {
       paidThisMonthCount += 1;
-    } else if (sub.billingCycle === 'monthly') {
-      remainingMonthlyAmount += sub.amount;
-    } else {
-      // Para anuais que vencem este mês e ainda não foram pagas
-      const currentMonth = referenceDate.getMonth() + 1;
-      if ((sub.billingMonth ?? currentMonth) === currentMonth) {
-        remainingMonthlyAmount += sub.amount;
+      if (fallsInCurrentMonth) {
+        paidThisMonthAmount += sub.amount;
       }
+    } else if (fallsInCurrentMonth) {
+      remainingMonthlyAmount += sub.amount;
     }
 
     if (sub.status === 'A cancelar') {
@@ -111,6 +115,7 @@ export function calculateTotals(
     monthlyCount,
     annualCount,
     paidThisMonthCount,
+    paidThisMonthAmount: Math.round(paidThisMonthAmount * 100) / 100,
     remainingMonthlyAmount: Math.round(remainingMonthlyAmount * 100) / 100,
     toCancelMonthlySavings: Math.round(toCancelMonthlySavings * 100) / 100,
   };
